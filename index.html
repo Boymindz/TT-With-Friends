@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Thời khóa biểu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root, :root[data-theme="light"] {
+  --bg: #f5f5fb;
+  --card: #ffffff;
+  --tx: #1e1b3a;
+  --mu: #7a7894;
+  --bd: #e4e3f0;
+  --pr: #4F46E5;
+  --pr2: #5B4CF5;
+  --red: #ef4444;
+  --green: #16a34a;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #12111c;
+  --card: #1c1b2b;
+  --tx: #eeeefa;
+  --mu: #9a98b8;
+  --bd: #2d2c42;
+  --pr: #6366f1;
+  --pr2: #7c7ff8;
+  --red: #f87171;
+  --green: #4ade80;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  transition: background 0.2s, color 0.2s;
+}
+button, input, select { font: inherit; color: inherit; }
+
+.screen { max-width: 420px; margin: 7vh auto; padding: 0 16px; }
+.card {
+  background: var(--card);
+  border-radius: 28px;
+  padding: 28px;
+  box-shadow: 0 8px 30px rgba(79, 70, 229, 0.12);
+  border: 1px solid var(--bd);
+}
+.auth-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tabs {
+  display: inline-flex;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--bd);
+}
+.tab-btn {
+  border: 0;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--mu);
+}
+.tab-btn.active {
+  background: var(--pr2);
+  color: #fff;
+}
+
+h1 { margin: 0 0 6px; font-size: 23px; }
+p.sub { color: var(--mu); margin: 0 0 18px; font-size: 14px; }
+label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+input, select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--bd);
+  border-radius: 14px;
+  background: var(--bg);
+  outline: none;
+}
+input:focus, select:focus { border-color: var(--pr); }
+
+.btn {
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 15px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--bd);
+  font-size: 13px;
+}
+.btn.sm { padding: 7px 12px; font-size: 12px; border-radius: 11px; }
+.btn.p { background: var(--pr2); color: #fff; }
+.btn.ok { background: rgba(22, 163, 74, 0.15); color: var(--green); }
+.btn.danger { background: rgba(239, 68, 68, 0.14); color: var(--red); }
+.btn.full { width: 100%; margin-top: 18px; padding: 12px 18px; font-size: 14px; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 8px; }
+.row { display: flex; gap: 8px; align-items: center; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 14px 16px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 5;
+}
+.chips { display: flex; gap: 8px; overflow-x: auto; flex: 1; padding: 2px; }
+.chip {
+  border: 1.5px solid var(--bd);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  position: relative;
+}
+.chip.on { background: var(--pr); border-color: var(--pr); color: #fff; }
+.dot-badge {
+  display: inline-block;
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  margin-left: 5px;
+}
+
+.nav { display: flex; gap: 8px; align-items: center; padding: 0 16px 10px; }
+.nav b { flex: 1; text-align: center; font-size: 15px; }
+.wrap { overflow-x: auto; padding: 0 16px 40px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: 64px repeat(7, minmax(130px, 1fr));
+  min-width: 1000px;
+  background: var(--card);
+  border-radius: 24px;
+  padding: 12px;
+  gap: 0;
+  border: 1px solid var(--bd);
+}
+.dh { text-align: center; padding: 6px 4px 12px; }
+.dh small { color: var(--mu); display: block; font-size: 12px; }
+.dh b { font-size: 15px; }
+.dh.today b { background: var(--pr); color: #fff; border-radius: 999px; padding: 2px 10px; }
+.dh.today small { color: var(--pr); font-weight: 700; }
+
+.add {
+  width: 100%;
+  margin-top: 8px;
+  border: 1.5px dashed var(--bd);
+  background: none;
+  border-radius: 12px;
+  padding: 4px;
+  color: var(--mu);
+  cursor: pointer;
+  font-size: 18px;
+}
+.add:hover { border-color: var(--pr); color: var(--pr); }
+
+.hc {
+  color: var(--mu);
+  font-size: 12px;
+  text-align: right;
+  padding: 6px 8px 0 0;
+  border-top: 1px solid var(--bd);
+}
+.cell {
+  border-top: 1px solid var(--bd);
+  border-left: 1px solid var(--bd);
+  padding: 4px;
+  position: relative;
+  min-height: 84px;
+}
+.cell.today { background: rgba(91, 76, 245, 0.06); }
+.gap {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--mu);
+  font-size: 12px;
+  padding: 6px;
+  border-top: 1px dashed var(--bd);
+}
+
+.act {
+  background: rgba(91, 76, 245, 0.14);
+  border-left: 4px solid var(--pr2);
+  border-radius: 12px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.act b { display: block; font-size: 13px; }
+.act .t { color: var(--mu); }
+.act .left { color: var(--pr); font-weight: 600; margin-top: 2px; }
+
+.now { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 2; }
+.now::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.empty { grid-column: 2 / -1; text-align: center; color: var(--mu); padding: 40px 0; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 30, 0.45);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 16px;
+}
+.modal.show { display: flex; }
+.box {
+  background: var(--card);
+  border-radius: 24px;
+  padding: 22px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 92vh;
+  overflow: auto;
+  border: 1px solid var(--bd);
+}
+.box h2 { margin: 0; font-size: 19px; }
+.x { background: none; border: 0; font-size: 24px; cursor: pointer; color: var(--mu); }
+.hd { display: flex; justify-content: space-between; align-items: center; }
+.note { font-size: 12px; color: var(--mu); margin-top: 12px; }
+.acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+.sec-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mu);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 16px 0 8px;
+}
+.friend-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  margin-bottom: 8px;
+}
+.friend-item strong { display: block; font-size: 14px; }
+.friend-item small { color: var(--mu); font-size: 12px; }
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--tx);
+  color: var(--bg);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  z-index: 40;
+  display: none;
+}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCV0Zxnaqx7uMCnWF6ioU4Oi9EitG8ZNKs",
+  authDomain: "timetable-with-friends.firebaseapp.com",
+  projectId: "timetable-with-friends",
+  appId: "1:275743544148:web:5b6cfb6532e6f75e86aec1"
+};
+
+const DAY = 864e5, TTL = 8 * DAY;
+const DN = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+const DEF = ['Học Tiếng Anh', 'Tập thể dục buổi sáng', 'Đọc sách', 'Làm việc chuyên sâu'];
+
+function freshState() {
+  return {
+    profile: null, // { id }
+    friends: [],
+    incomingRequests: [],
+    outgoingRequests: [],
+    mine: [],
+    common: []
+  };
+}
+
+let S = freshState(), authMode = 'login', theme = 'light', view = 'me', weekOff = 0;
+
+function applyTheme(t) {
+  theme = t === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+}
+applyTheme('light');
+
+function save() { sync(); }
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(m) {
+  const t = $('#toast');
+  t.textContent = m;
+  t.style.display = 'block';
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.style.display = 'none', 3200);
+}
+function weekStart(off) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + off * 7);
+  return d;
+}
+function dayDate(i, off) { const d = weekStart(off || 0); d.setDate(d.getDate() + i); return d; }
+function dayOf(a, ws) { return Math.round((a.date - ws.getTime()) / DAY); }
+const m2s = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const t2m = t => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
+
+async function hashPassword(pw) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function purge() {
+  let n = 0, now = Date.now();
+  const f = l => l.filter(a => { if (now - a.publishedAt >= TTL) { n++; return false; } return true; });
+  S.mine = f(S.mine);
+  if (n) { save(); toast(n + ' hoạt động đã hết hạn sau 8 ngày và được xóa'); }
+}
+function left(a) {
+  const r = a.publishedAt + TTL - Date.now();
+  return r >= DAY ? 'Còn ' + Math.ceil(r / DAY) + ' ngày' : 'Còn ' + Math.max(1, Math.ceil(r / 36e5)) + ' giờ';
+}
+
+function render() {
+  purge();
+  const a = $('#app');
+  if (!S.profile) return a.innerHTML = authScr(), bindAuth();
+  a.innerHTML = mainScr();
+  bindMain();
+}
+
+// ---- Màn hình Đăng ký & Đăng nhập (ID + Mật khẩu)
+function authScr() {
+  const isLogin = authMode === 'login';
+  return `<div class="screen"><div class="card">
+    <div class="auth-top">
+      <div class="tabs">
+        <button type="button" class="tab-btn ${isLogin ? 'active' : ''}" data-auth="login">Đăng nhập</button>
+        <button type="button" class="tab-btn ${!isLogin ? 'active' : ''}" data-auth="register">Đăng ký</button>
+      </div>
+      <button type="button" class="btn sm" id="themeBtn">${theme === 'dark' ? '☀️ Sáng' : '🌙 Tối'}</button>
+    </div>
+    <h1>${isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
+    <p class="sub">${isLogin
+      ? 'Nhập ID và mật khẩu để truy cập thời khóa biểu.'
+      : 'Đăng ký ID và mật khẩu mới trên database.'}</p>
+    <label>ID tài khoản</label>
+    <input id="aid" maxlength="20" placeholder="Ví dụ: minh_anh" autocomplete="username">
+    <label>Mật khẩu</label>
+    <input id="apw" type="password" maxlength="50" placeholder="Tối thiểu 4 ký tự" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
+    ${!isLogin ? `<label>Nhập lại mật khẩu</label><input id="apw2" type="password" maxlength="50" placeholder="Nhập lại mật khẩu" autocomplete="new-password">` : ''}
+    <div class="err" id="ae"></div>
+    <button type="button" class="btn p full" id="asubmit">${isLogin ? 'Đăng nhập' : 'Đăng ký'}</button>
+  </div></div>`;
+}
+
+function bindAuth() {
+  $('#themeBtn').onclick = () => { applyTheme(theme === 'dark' ? 'light' : 'dark'); render(); };
+  document.querySelectorAll('[data-auth]').forEach(b => {
+    b.onclick = () => { authMode = b.dataset.auth; render(); };
+  });
+  $('#asubmit').onclick = async () => {
+    const id = ($('#aid').value || '').trim().toLowerCase();
+    const pw = $('#apw').value || '';
+    const err = $('#ae');
+    if (!/^[a-z0-9_]{3,20}$/.test(id)) {
+      err.textContent = 'ID chỉ gồm chữ cái không dấu, số, dấu _ và dài 3–20 ký tự.';
+      return;
+    }
+    if (pw.length < 4) {
+      err.textContent = 'Mật khẩu phải có ít nhất 4 ký tự.';
+      return;
+    }
+    if (authMode === 'register') {
+      const pw2 = $('#apw2').value || '';
+      if (pw !== pw2) {
+        err.textContent = 'Mật khẩu nhập lại không khớp.';
+        return;
+      }
+      await registerAccount(id, pw);
+    } else {
+      await loginAccount(id, pw);
+    }
+  };
+}
+
+// ---- Màn hình Thời khóa biểu 1 tuần
+function mainScr() {
+  const ws = weekStart(weekOff), isMe = view === 'me';
+  const acts = (isMe ? S.mine : ((FD[view] && FD[view].acts) || []))
+    .map(a => ({ ...a, day: dayOf(a, ws) }))
+    .filter(a => a.day >= 0 && a.day < 7 && Date.now() - a.publishedAt < TTL);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dates = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return d; });
+  const todayIdx = dates.findIndex(d => d.getTime() === today.getTime());
+  const marks = [...new Set(acts.flatMap(a => [a.start, a.end]))].sort((a, b) => a - b);
+  const rows = [];
+  acts.length && marks.slice(0, -1).forEach((m, i) => {
+    const nx = marks[i + 1];
+    if (acts.some(a => a.start < nx && a.end > m)) rows.push({ s: m, e: nx });
+  });
+  const reqCount = (S.incomingRequests || []).length;
+
+  let html = `<header>
+    <div class="chips">
+      <button type="button" class="chip ${isMe ? 'on' : ''}" data-v="me">Của tôi · @${esc(S.profile.id)}</button>
+      ${S.friends.map(fid => `<button type="button" class="chip ${view === fid ? 'on' : ''}" data-v="${esc(fid)}">@${esc(fid)}</button>`).join('')}
+    </div>
+    <button type="button" class="chip" id="btnFriends">Bạn bè${reqCount ? `<span class="dot-badge">${reqCount}</span>` : ''}</button>
+    <button type="button" class="chip" id="themeBtn">${theme === 'dark' ? '☀️' : '🌙'}</button>
+    <button type="button" class="chip" id="lo">Đăng xuất</button>
+  </header>
+  <div class="nav">
+    <button type="button" class="btn" id="pw">‹</button>
+    <b>${dates[0].toLocaleDateString('vi-VN')} – ${dates[6].toLocaleDateString('vi-VN')}</b>
+    <button type="button" class="btn" id="tw">Hôm nay</button>
+    <button type="button" class="btn" id="nw">›</button>
+  </div>
+  <div class="wrap"><div class="grid"><div class="dh"><small>GIỜ</small></div>`;
+
+  dates.forEach((d, i) => {
+    html += `<div class="dh ${i === todayIdx ? 'today' : ''}"><small>${DN[i]}</small><b>${d.getDate()}/${d.getMonth() + 1}</b>${isMe ? `<button type="button" class="add" data-add="${i}">+</button>` : ''}</div>`;
+  });
+
+  if (!rows.length) {
+    html += `<div class="empty">${isMe ? 'Chưa có hoạt động. Bấm + ở một ngày để tạo.' : 'Bạn này chưa có hoạt động nào.'}</div>`;
+  }
+
+  const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  rows.forEach((r, ri) => {
+    if (ri && r.s > rows[ri - 1].e) html += `<div class="gap">⋯ ${m2s(rows[ri - 1].e)} – ${m2s(r.s)} ⋯</div>`;
+    html += `<div class="hc">${m2s(r.s)}</div>`;
+    for (let d = 0; d < 7; d++) {
+      const isT = d === todayIdx;
+      const here = acts.filter(a => a.day === d && a.start >= r.s && a.start < r.e || a.day === d && ri === 0 && a.start < r.s && a.end > r.s);
+      html += `<div class="cell ${isT ? 'today' : ''}">`;
+      if (isT && nowM >= r.s && nowM < r.e) html += `<div class="now" style="top:${(nowM - r.s) / (r.e - r.s) * 100}%"></div>`;
+      here.forEach(a => html += `<div class="act" data-id="${a.id}"><b>${esc(a.name)}</b><span class="t">${m2s(a.start)} – ${m2s(a.end)}</span><div class="left">${left(a)}</div></div>`);
+      html += `</div>`;
+    }
+  });
+
+  return html + `</div></div>`;
+}
+
+function bindMain() {
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; render(); });
+  $('#btnFriends').onclick = () => openFriendsModal();
+  $('#themeBtn').onclick = () => { applyTheme(theme === 'dark' ? 'light' : 'dark'); render(); };
+  $('#lo').onclick = () => {
+    if (!confirm('Đăng xuất khỏi tài khoản này?')) return;
+    detachListeners();
+    S = freshState();
+    view = 'me';
+    authMode = 'login';
+    render();
+  };
+  $('#pw').onclick = () => { weekOff--; render(); };
+  $('#nw').onclick = () => { weekOff++; render(); };
+  $('#tw').onclick = () => { weekOff = 0; render(); };
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openForm(null, +b.dataset.add));
+  document.querySelectorAll('.act').forEach(el => el.onclick = () => {
+    const id = el.dataset.id;
+    if (view === 'me') openForm(S.mine.find(a => a.id === id));
+  });
+}
+
+function show(h) { $('#box').innerHTML = h; $('#modal').classList.add('show'); }
+function hide() { $('#modal').classList.remove('show'); }
+$('#modal').onclick = e => { if (e.target.id === 'modal') hide(); };
+
+// ---- Quản lý Bạn bè: Kết bạn, Đồng ý / Từ chối, Danh sách & Hủy kết bạn
+function openFriendsModal() {
+  const inc = S.incomingRequests || [];
+  const out = S.outgoingRequests || [];
+  const frs = S.friends || [];
+
+  show(`
+    <div class="hd"><h2>Bạn bè (@${esc(S.profile.id)})</h2><button type="button" class="x" id="cl">×</button></div>
+
+    <div class="sec-title">Gửi lời mời kết bạn</div>
+    <div class="row">
+      <input id="fid" maxlength="20" placeholder="Nhập ID bạn bè (vd: hoang_nam)">
+      <button type="button" class="btn p" id="fsend">Gửi</button>
+    </div>
+    <div class="err" id="fe"></div>
+
+    <div class="sec-title">Lời mời đang chờ (${inc.length})</div>
+    ${inc.length ? inc.map(fromId => `
+      <div class="friend-item">
+        <div><strong>@${esc(fromId)}</strong><small>Muốn kết bạn với bạn</small></div>
+        <div class="row">
+          <button type="button" class="btn sm ok" data-acc="${esc(fromId)}">Đồng ý</button>
+          <button type="button" class="btn sm danger" data-dec="${esc(fromId)}">Từ chối</button>
+        </div>
+      </div>
+    `).join('') : `<p class="sub" style="margin:4px 0 8px">Không có lời mời nào.</p>`}
+
+    ${out.length ? `<div class="sec-title">Đã gửi lời mời (${out.length})</div>
+    ${out.map(toId => `<div class="friend-item"><div><strong>@${esc(toId)}</strong><small>Đang chờ đồng ý</small></div></div>`).join('')}` : ''}
+
+    <div class="sec-title">Danh sách bạn bè (${frs.length})</div>
+    ${frs.length ? frs.map(fid => `
+      <div class="friend-item">
+        <div><strong>@${esc(fid)}</strong><small>Nhấn Xem để mở thời khóa biểu</small></div>
+        <div class="row">
+          <button type="button" class="btn sm" data-viewf="${esc(fid)}">Xem</button>
+          <button type="button" class="btn sm danger" data-unfr="${esc(fid)}">Hủy kết bạn</button>
+        </div>
+      </div>
+    `).join('') : `<p class="sub" style="margin:4px 0">Chưa có người bạn nào.</p>`}
+  `);
+
+  $('#cl').onclick = hide;
+  $('#fsend').onclick = async () => {
+    const e = await sendFriendRequest($('#fid').value);
+    if (e) { $('#fe').textContent = e; return; }
+    toast('Đã gửi lời mời kết bạn!');
+    openFriendsModal();
+  };
+  document.querySelectorAll('[data-acc]').forEach(b => b.onclick = async () => {
+    await acceptFriendRequest(b.dataset.acc);
+    toast('Đã đồng ý kết bạn với @' + b.dataset.acc);
+    openFriendsModal();
+  });
+  document.querySelectorAll('[data-dec]').forEach(b => b.onclick = async () => {
+    await declineFriendRequest(b.dataset.dec);
+    toast('Đã từ chối lời mời');
+    openFriendsModal();
+  });
+  document.querySelectorAll('[data-viewf]').forEach(b => b.onclick = () => {
+    view = b.dataset.viewf;
+    hide();
+    render();
+  });
+  document.querySelectorAll('[data-unfr]').forEach(b => b.onclick = async () => {
+    const fid = b.dataset.unfr;
+    if (!confirm('Hủy kết bạn với @' + fid + '?')) return;
+    await unfriend(fid);
+    if (view === fid) view = 'me';
+    toast('Đã hủy kết bạn với @' + fid);
+    openFriendsModal();
+  });
+}
+
+function getCommon() { return [...new Set([...DEF, ...(S.common || [])])]; }
+
+function openForm(a, day) {
+  const d = a ? dayOf(a, weekStart(weekOff)) : day;
+  show(`<div class="hd"><h2>${a ? 'Cập nhật hoạt động' : 'Tạo hoạt động'}</h2><button type="button" class="x" id="cl">×</button></div>
+    <p class="sub" style="margin:4px 0 0">Ngày: <b id="dl">${DN[d]}</b></p>
+    <label>Đổi ngày</label>
+    <select id="dsel">${DN.map((n, i) => `<option value="${i}" ${i === d ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <label>Tên hoạt động *</label>
+    <input id="an" maxlength="40" placeholder="Ví dụ: Học Tiếng Anh, Tập Gym, Họp nhóm..." value="${a ? esc(a.name) : ''}">
+    <div class="row">
+      <div style="flex:1"><label>Giờ bắt đầu *</label><input type="time" id="as" value="${a ? m2s(a.start) : '08:00'}"></div>
+      <div style="flex:1"><label>Giờ kết thúc *</label><input type="time" id="ae" value="${a ? m2s(a.end) : '09:00'}"></div>
+    </div>
+    <label>Hoạt động thường dùng <span style="font-weight:400;color:var(--mu)">· Chọn nhanh tên</span></label>
+    <div class="row" style="flex-wrap:wrap">${getCommon().map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <div class="note">Hoạt động sau khi đăng sẽ tồn tại trong 8 ngày và lưu trên database.</div>
+    <div class="err" id="ae2"></div>
+    <div class="acts">
+      ${a ? '<button type="button" class="btn danger" id="del">Xóa</button>' : ''}
+      <button type="button" class="btn" id="cl2">Hủy</button>
+      <button type="button" class="btn p" id="ok">${a ? 'Đăng cập nhật' : 'Đăng'}</button>
+    </div>`);
+
+  $('#cl').onclick = $('#cl2').onclick = hide;
+  $('#dsel').onchange = e => $('#dl').textContent = DN[e.target.value];
+  document.querySelectorAll('[data-n]').forEach(c => c.onclick = () => $('#an').value = c.dataset.n);
+  if (a) $('#del').onclick = () => { S.mine = S.mine.filter(x => x.id !== a.id); save(); hide(); render(); };
+  $('#ok').onclick = () => {
+    const n = $('#an').value.trim(), s = $('#as').value, e = $('#ae').value;
+    if (!n) return $('#ae2').textContent = 'Vui lòng nhập tên hoạt động.';
+    if (!s || !e) return $('#ae2').textContent = 'Vui lòng chọn giờ bắt đầu và kết thúc.';
+    if (t2m(e) <= t2m(s)) return $('#ae2').textContent = 'Giờ kết thúc phải sau giờ bắt đầu.';
+    const o = {
+      id: a ? a.id : Math.random().toString(36).slice(2),
+      day: +$('#dsel').value,
+      date: dayDate(+$('#dsel').value, weekOff).getTime(),
+      name: n,
+      start: t2m(s),
+      end: t2m(e),
+      publishedAt: Date.now()
+    };
+    S.mine = a ? S.mine.map(x => x.id === a.id ? o : x) : [...S.mine, o];
+    if (!getCommon().includes(n)) S.common = [...(S.common || []), n];
+    save();
+    hide();
+    toast('Đã đăng lên database! Hoạt động tồn tại 8 ngày.');
+    render();
+  };
+}
+
+setInterval(() => { if (S.profile && !$('#modal').classList.contains('show')) render(); }, 60000);
+
+// ---- Firestore Database layer (không dùng localStorage)
+var DB = null, UID = null, FD = {}, fsub = {}, meSub = null;
+
+function detachListeners() {
+  if (meSub) { meSub(); meSub = null; }
+  Object.values(fsub).forEach(u => u && u());
+  fsub = {};
+  FD = {};
+}
+
+function sync() {
+  if (!DB || !UID || !S.profile) return;
+  DB.doc('ids/' + S.profile.id).update({
+    friends: S.friends || [],
+    incomingRequests: S.incomingRequests || [],
+    outgoingRequests: S.outgoingRequests || [],
+    common: S.common || [],
+    acts: (S.mine || []).map(a => ({
+      id: a.id, name: a.name, start: a.start, end: a.end, date: a.date, publishedAt: a.publishedAt
+    }))
+  }).catch(() => toast('Lỗi khi cập nhật dữ liệu lên database.'));
+}
+
+function subscribeMe(id) {
+  if (!DB) return;
+  if (meSub) meSub();
+  meSub = DB.doc('ids/' + id).onSnapshot(snap => {
+    if (!snap.exists || !S.profile) return;
+    const d = snap.data();
+    S.friends = d.friends || [];
+    S.incomingRequests = d.incomingRequests || [];
+    S.outgoingRequests = d.outgoingRequests || [];
+    S.common = d.common || [];
+    S.mine = d.acts || [];
+    subFriends();
+    if ($('#modal').classList.contains('show') && $('#fsend')) {
+      openFriendsModal();
+    } else {
+      render();
+    }
+  });
+}
+
+function subFriends() {
+  if (!DB) return;
+  const current = new Set(S.friends || []);
+  Object.keys(fsub).forEach(fid => {
+    if (!current.has(fid)) { fsub[fid](); delete fsub[fid]; delete FD[fid]; }
+  });
+  current.forEach(fid => {
+    if (fsub[fid]) return;
+    fsub[fid] = DB.doc('ids/' + fid).onSnapshot(snap => {
+      FD[fid] = snap.exists ? snap.data() : null;
+      if (S.profile && !$('#modal').classList.contains('show')) render();
+    }, () => {});
+  });
+}
+
+async function registerAccount(id, pw) {
+  const err = $('#ae');
+  if (!DB) { err.textContent = 'Không kết nối được database. Kiểm tra cấu hình Firebase.'; return; }
+  try {
+    const ref = DB.doc('ids/' + id);
+    const snap = await ref.get();
+    if (snap.exists) { err.textContent = 'ID này đã được đăng ký, hãy chọn ID khác.'; return; }
+    const pwHash = await hashPassword(pw);
+    const initDoc = {
+      uid: UID,
+      pwHash,
+      friends: [],
+      incomingRequests: [],
+      outgoingRequests: [],
+      common: [],
+      acts: []
+    };
+    await ref.set(initDoc);
+    S = { ...freshState(), profile: { id } };
+    subscribeMe(id);
+    render();
+  } catch (e) {
+    err.textContent = 'Lỗi khi đăng ký tài khoản trên database.';
+  }
+}
+
+async function loginAccount(id, pw) {
+  const err = $('#ae');
+  if (!DB) { err.textContent = 'Không kết nối được database. Kiểm tra cấu hình Firebase.'; return; }
+  try {
+    const snap = await DB.doc('ids/' + id).get();
+    if (!snap.exists) { err.textContent = 'ID không tồn tại. Hãy chuyển sang tab Đăng ký.'; return; }
+    const d = snap.data();
+    const pwHash = await hashPassword(pw);
+    if (!d.pwHash || d.pwHash !== pwHash) {
+      err.textContent = 'Mật khẩu không chính xác.';
+      return;
+    }
+    S = {
+      profile: { id },
+      friends: d.friends || [],
+      incomingRequests: d.incomingRequests || [],
+      outgoingRequests: d.outgoingRequests || [],
+      common: d.common || [],
+      mine: d.acts || []
+    };
+    view = 'me';
+    subscribeMe(id);
+    subFriends();
+    render();
+  } catch (e) {
+    err.textContent = 'Lỗi khi đăng nhập vào database.';
+  }
+}
+
+async function sendFriendRequest(rawId) {
+  const targetId = (rawId || '').trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(targetId)) return 'ID không hợp lệ (3–20 ký tự: chữ, số, _).';
+  if (targetId === S.profile.id) return 'Không thể tự gửi lời mời cho chính ID của bạn.';
+  if ((S.friends || []).includes(targetId)) return 'Hai bạn đã là bạn bè.';
+  if ((S.outgoingRequests || []).includes(targetId)) return 'Bạn đã gửi lời mời tới ID này rồi.';
+  if (!DB) return 'Chưa kết nối database.';
+  try {
+    const targetRef = DB.doc('ids/' + targetId);
+    const targetSnap = await targetRef.get();
+    if (!targetSnap.exists) return 'Không tìm thấy ID này trên database.';
+    await targetRef.update({
+      incomingRequests: firebase.firestore.FieldValue.arrayUnion(S.profile.id)
+    });
+    await DB.doc('ids/' + S.profile.id).update({
+      outgoingRequests: firebase.firestore.FieldValue.arrayUnion(targetId)
+    });
+    return null;
+  } catch (e) {
+    return 'Không thể gửi lời mời lúc này.';
+  }
+}
+
+async function acceptFriendRequest(fromId) {
+  if (!DB) return;
+  await DB.doc('ids/' + S.profile.id).update({
+    incomingRequests: firebase.firestore.FieldValue.arrayRemove(fromId),
+    friends: firebase.firestore.FieldValue.arrayUnion(fromId)
+  });
+  await DB.doc('ids/' + fromId).update({
+    outgoingRequests: firebase.firestore.FieldValue.arrayRemove(S.profile.id),
+    friends: firebase.firestore.FieldValue.arrayUnion(S.profile.id)
+  });
+}
+
+async function declineFriendRequest(fromId) {
+  if (!DB) return;
+  await DB.doc('ids/' + S.profile.id).update({
+    incomingRequests: firebase.firestore.FieldValue.arrayRemove(fromId)
+  });
+  await DB.doc('ids/' + fromId).update({
+    outgoingRequests: firebase.firestore.FieldValue.arrayRemove(S.profile.id)
+  });
+}
+
+async function unfriend(fid) {
+  if (!DB) return;
+  await DB.doc('ids/' + S.profile.id).update({
+    friends: firebase.firestore.FieldValue.arrayRemove(fid)
+  });
+  await DB.doc('ids/' + fid).update({
+    friends: firebase.firestore.FieldValue.arrayRemove(S.profile.id)
+  });
+}
+
+(async () => {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const c = await firebase.auth().signInAnonymously();
+    UID = c.user.uid;
+    DB = firebase.firestore();
+  } catch (e) {
+    console.error(e);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
