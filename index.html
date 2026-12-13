@@ -439,7 +439,6 @@ const DN = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'C
 const DEF = ['đi học'];
 const REACTIONS = ['🔥', '❤️', '😴', '📚'];
 
-// ---- Lưu & đọc chế độ nền bằng Cookie (không dùng localStorage)
 function getCookie(name) {
   const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
   return m ? decodeURIComponent(m[1]) : null;
@@ -470,7 +469,7 @@ function freshState() {
 
 let S = freshState();
 let authMode = 'login';
-let view = 'me'; // 'me' | 'combo' | '<friendId>'
+let view = 'me';
 let comboFriendId = '';
 let weekOff = 0;
 
@@ -534,7 +533,6 @@ function render() {
   bindMain();
 }
 
-// ---- Màn hình Đăng ký & Đăng nhập (ID + Mật khẩu)
 function authScr() {
   const isLogin = authMode === 'login';
   return `<div class="screen"><div class="card">
@@ -587,7 +585,6 @@ function bindAuth() {
   };
 }
 
-// ---- Màn hình Thời khóa biểu 1 tuần (Cá nhân / Bạn bè / Lịch kết hợp)
 function mainScr() {
   const ws = weekStart(weekOff);
   const isMe = view === 'me';
@@ -723,11 +720,11 @@ function bindMain() {
     const ownerId = el.dataset.owner;
     if (ownerId === S.profile.id) {
       const act = S.mine.find(a => a.id === id);
-      if (act) openActivityActionModal(act);
+      if (act) openInteractionModal(S.profile.id, act, true);
     } else {
       const frData = FD[ownerId];
       const act = frData && (frData.acts || []).find(a => a.id === id);
-      if (act) openInteractionModal(ownerId, act);
+      if (act) openInteractionModal(ownerId, act, false);
     }
   });
 }
@@ -736,19 +733,19 @@ function show(h) { $('#box').innerHTML = h; $('#modal').classList.add('show'); }
 function hide() { $('#modal').classList.remove('show'); activeDetail = null; }
 $('#modal').onclick = e => { if (e.target.id === 'modal') hide(); };
 
-// ---- Khi bấm vào hoạt động của chính mình: xem Reaction/Comment riêng tư hoặc Sửa hoạt động
-function openActivityActionModal(act) {
-  openInteractionModal(S.profile.id, act, true);
-}
-
-// ---- Modal Tương tác riêng tư (Reaction & Comment chỉ chủ hoạt động + 1 người bạn thấy, mất sau 8 ngày theo hoạt động)
-let activeDetail = null; // { ownerId, actId, peerId }
+// ---- Tương tác (Reaction & Comment): Chủ hoạt động có thể trực tiếp reaction & comment cho chính hoạt động của mình
+// và cũng có thể xem/tương tác theo từng người bạn hoặc chung trên hoạt động của mình.
+let activeDetail = null; // { ownerId, actId, peerId, isOwner }
 
 function getPairKey(idA, idB) {
-  return [idA, idB].sort().join('__');
+  return [...new Set([idA, idB])].sort().join('__');
 }
 
 function getInteractionDocId(ownerId, actId, peerId) {
+  // Nếu chủ hoạt động tương tác với chính hoạt động của mình (peerId === ownerId hoặc không chọn bạn), dùng key riêng của chủ
+  if (!peerId || peerId === ownerId) {
+    return `${ownerId}__${actId}__self`;
+  }
   return `${ownerId}__${actId}__${getPairKey(ownerId, peerId)}`;
 }
 
@@ -773,23 +770,42 @@ function getInteractionSummary(ownerId, actId, publishedAt) {
   return parts.join(' ');
 }
 
+function findCurrentAct(ownerId, actId) {
+  if (!S.profile) return null;
+  if (ownerId === S.profile.id) {
+    return (S.mine || []).find(x => x.id === actId) || null;
+  }
+  const frData = FD[ownerId];
+  return (frData && (frData.acts || []).find(x => x.id === actId)) || null;
+}
+
 function openInteractionModal(ownerId, act, isOwner) {
   const me = S.profile.id;
-  let peerId = isOwner
-    ? (activeDetail && activeDetail.actId === act.id && S.friends.includes(activeDetail.peerId)
-        ? activeDetail.peerId
-        : (comboFriendId || S.friends[0] || ''))
-    : me;
+  // Mặc định nếu là chủ hoạt động: cho phép chọn 'self' (hoạt động của mình) hoặc một người bạn cụ thể
+  let peerId = (activeDetail && activeDetail.actId === act.id)
+    ? activeDetail.peerId
+    : (isOwner ? 'self' : me);
 
-  activeDetail = { ownerId, actId: act.id, peerId };
+  if (peerId !== 'self' && peerId !== me && !S.friends.includes(peerId)) {
+    peerId = isOwner ? 'self' : me;
+  }
+
+  activeDetail = { ownerId, actId: act.id, peerId, isOwner };
   const dateObj = new Date(act.date);
   const dayName = DN[(dateObj.getDay() + 6) % 7];
 
-  const docId = peerId ? getInteractionDocId(ownerId, act.id, peerId) : '';
-  const inter = docId ? IDATA[docId] : null;
+  const effectivePeer = (peerId === 'self') ? ownerId : peerId;
+  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
+  const inter = IDATA[docId] || null;
   const reactionsMap = (inter && inter.reactions) || {};
   const myReaction = reactionsMap[me] || '';
   const comments = (inter && inter.comments) || [];
+
+  const scopeNote = isOwner
+    ? (peerId === 'self'
+        ? `Bạn đang thả reaction & bình luận trực tiếp trên <strong>hoạt động của chính mình (@${esc(me)})</strong>.`
+        : `Đang xem/tương tác riêng giữa <strong>@${esc(ownerId)}</strong> và <strong>@${esc(peerId)}</strong>.`)
+    : `Bạn đang thả reaction & bình luận trên hoạt động của <strong>@${esc(ownerId)}</strong> (chỉ hai bạn thấy).`;
 
   show(`
     <div class="hd">
@@ -805,44 +821,43 @@ function openInteractionModal(ownerId, act, isOwner) {
       <div class="row" style="margin-bottom:10px">
         <button type="button" class="btn sm p" id="btnEditOwn">Sửa / Xóa hoạt động</button>
       </div>
-      ${S.friends.length ? `
-        <label>Xem phản hồi riêng với bạn bè</label>
-        <select id="peerSel">${S.friends.map(fid => `<option value="${esc(fid)}" ${fid === peerId ? 'selected' : ''}>@${esc(fid)}</option>`).join('')}</select>
-      ` : `<p class="sub">Chưa có bạn bè để tương tác riêng.</p>`}
+      <label>Kênh tương tác trên hoạt động của bạn</label>
+      <select id="peerSel">
+        <option value="self" ${peerId === 'self' ? 'selected' : ''}>Của tôi (@${esc(me)}) — Ghi chú / Reaction tự chọn</option>
+        ${(S.friends || []).map(fid => `<option value="${esc(fid)}" ${fid === peerId ? 'selected' : ''}>Riêng với @${esc(fid)}</option>`).join('')}
+      </select>
     ` : ''}
 
-    ${peerId ? `
-      <div class="note">Chỉ <strong>@${esc(ownerId)}</strong> và <strong>@${esc(isOwner ? peerId : me)}</strong> mới xem được reaction và bình luận này. Tự động xóa sau 8 ngày theo hoạt động.</div>
+    <div class="note">${scopeNote} Tự động xóa sau 8 ngày theo hoạt động.</div>
 
-      <div class="sec-title">Thả Reaction</div>
-      <div class="react-row">
-        ${REACTIONS.map(em => {
-          const count = Object.values(reactionsMap).filter(v => v === em).length;
-          return `<button type="button" class="react-btn ${myReaction === em ? 'picked' : ''}" data-em="${em}">
-            <span>${em}</span>${count ? `<small>${count}</small>` : ''}
-          </button>`;
-        }).join('')}
-      </div>
+    <div class="sec-title">Thả Reaction</div>
+    <div class="react-row" id="reactRow">
+      ${REACTIONS.map(em => {
+        const count = Object.values(reactionsMap).filter(Boolean).filter(v => v === em).length;
+        return `<button type="button" class="react-btn ${myReaction === em ? 'picked' : ''}" data-em="${em}">
+          <span>${em}</span>${count ? `<small>${count}</small>` : ''}
+        </button>`;
+      }).join('')}
+    </div>
 
-      <div class="sec-title">Bình luận riêng (${comments.length})</div>
-      <div class="cmt-list" id="cmtList">
-        ${comments.length ? comments.map(c => `
-          <div class="cmt-item">
-            <div class="cmt-head">
-              <strong>@${esc(c.by)}</strong>
-              <span>${new Date(c.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(c.at).toLocaleDateString('vi-VN')}</span>
-            </div>
-            <div>${esc(c.text)}</div>
+    <div class="sec-title" id="cmtTitle">Bình luận (${comments.length})</div>
+    <div class="cmt-list" id="cmtList">
+      ${comments.length ? comments.map(c => `
+        <div class="cmt-item">
+          <div class="cmt-head">
+            <strong>@${esc(c.by)}</strong>
+            <span>${new Date(c.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(c.at).toLocaleDateString('vi-VN')}</span>
           </div>
-        `).join('') : `<p class="sub" style="margin:4px 0">Chưa có bình luận nào.</p>`}
-      </div>
+          <div>${esc(c.text)}</div>
+        </div>
+      `).join('') : `<p class="sub" style="margin:4px 0">Chưa có bình luận nào.</p>`}
+    </div>
 
-      <div class="row">
-        <input id="cmtInput" maxlength="200" placeholder="Viết bình luận riêng...">
-        <button type="button" class="btn p" id="cmtSend">Gửi</button>
-      </div>
-      <div class="err" id="interErr"></div>
-    ` : ''}
+    <div class="row">
+      <input id="cmtInput" maxlength="200" placeholder="Viết bình luận...">
+      <button type="button" class="btn p" id="cmtSend">Gửi</button>
+    </div>
+    <div class="err" id="interErr"></div>
   `);
 
   $('#cl').onclick = hide;
@@ -858,25 +873,85 @@ function openInteractionModal(ownerId, act, isOwner) {
     }
   }
 
-  document.querySelectorAll('[data-em]').forEach(btn => {
+  bindInteractionActions(ownerId, act, effectivePeer, myReaction);
+}
+
+function bindInteractionActions(ownerId, act, effectivePeer, currentMyReaction) {
+  let latestMyReaction = currentMyReaction;
+
+  document.querySelectorAll('#reactRow [data-em]').forEach(btn => {
     btn.onclick = async ev => {
       const em = btn.dataset.em;
-      const nextVal = myReaction === em ? '' : em;
+      const nextVal = latestMyReaction === em ? '' : em;
       if (nextVal) spawnFlyEmoji(nextVal, ev.clientX, ev.clientY);
-      await saveReaction(ownerId, act, peerId, nextVal);
+      const ok = await saveReaction(ownerId, act, effectivePeer, nextVal);
+      if (ok) latestMyReaction = nextVal;
     };
   });
 
+  const cmtInput = $('#cmtInput');
   const cmtSend = $('#cmtSend');
-  if (cmtSend) {
-    cmtSend.onclick = async () => {
-      const inp = $('#cmtInput');
-      const text = (inp.value || '').trim();
-      if (!text) return;
-      inp.value = '';
-      await addPrivateComment(ownerId, act, peerId, text);
+
+  const submitComment = async () => {
+    if (!cmtInput) return;
+    const text = (cmtInput.value || '').trim();
+    if (!text) return;
+    cmtInput.value = '';
+    await addPrivateComment(ownerId, act, effectivePeer, text);
+  };
+
+  if (cmtSend) cmtSend.onclick = submitComment;
+  if (cmtInput) {
+    cmtInput.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitComment();
+      }
     };
   }
+}
+
+function refreshOpenInteractionUI() {
+  if (!activeDetail || !$('#modal').classList.contains('show') || !S.profile) return;
+  const { ownerId, actId, peerId, isOwner } = activeDetail;
+  const act = findCurrentAct(ownerId, actId);
+  if (!act) return;
+
+  const me = S.profile.id;
+  const effectivePeer = (peerId === 'self') ? ownerId : peerId;
+  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
+  const inter = IDATA[docId] || null;
+  const reactionsMap = (inter && inter.reactions) || {};
+  const myReaction = reactionsMap[me] || '';
+  const comments = (inter && inter.comments) || [];
+
+  const reactRow = $('#reactRow');
+  if (reactRow) {
+    reactRow.innerHTML = REACTIONS.map(em => {
+      const count = Object.values(reactionsMap).filter(Boolean).filter(v => v === em).length;
+      return `<button type="button" class="react-btn ${myReaction === em ? 'picked' : ''}" data-em="${em}">
+        <span>${em}</span>${count ? `<small>${count}</small>` : ''}
+      </button>`;
+    }).join('');
+  }
+
+  const cmtTitle = $('#cmtTitle');
+  if (cmtTitle) cmtTitle.textContent = `Bình luận (${comments.length})`;
+
+  const cmtList = $('#cmtList');
+  if (cmtList) {
+    cmtList.innerHTML = comments.length ? comments.map(c => `
+      <div class="cmt-item">
+        <div class="cmt-head">
+          <strong>@${esc(c.by)}</strong>
+          <span>${new Date(c.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(c.at).toLocaleDateString('vi-VN')}</span>
+        </div>
+        <div>${esc(c.text)}</div>
+      </div>
+    `).join('') : `<p class="sub" style="margin:4px 0">Chưa có bình luận nào.</p>`;
+  }
+
+  bindInteractionActions(ownerId, act, effectivePeer, myReaction);
 }
 
 function spawnFlyEmoji(emoji, x, y) {
@@ -1035,7 +1110,7 @@ function openForm(a, day) {
 
 setInterval(() => { if (S.profile && !$('#modal').classList.contains('show')) render(); }, 60000);
 
-// ---- Firestore Database layer (không dùng localStorage)
+// ---- Firestore Database layer
 var DB = null, UID = null, FD = {}, IDATA = {}, fsub = {}, meSub = null, interSub = null;
 
 function detachListeners() {
@@ -1095,17 +1170,14 @@ function subscribeMe(id) {
       });
       IDATA = nextMap;
 
-      if (activeDetail && $('#modal').classList.contains('show')) {
-        const { ownerId, actId } = activeDetail;
-        const isOwner = ownerId === S.profile.id;
-        const act = isOwner
-          ? S.mine.find(x => x.id === actId)
-          : (FD[ownerId] && (FD[ownerId].acts || []).find(x => x.id === actId));
-        if (act) openInteractionModal(ownerId, act, isOwner);
+      if ($('#modal').classList.contains('show') && activeDetail) {
+        refreshOpenInteractionUI();
       } else if (S.profile && !$('#modal').classList.contains('show')) {
         render();
       }
-    }, () => {});
+    }, err => {
+      console.error('Lỗi lắng nghe interactions:', err);
+    });
 }
 
 function subFriends() {
@@ -1123,36 +1195,98 @@ function subFriends() {
   });
 }
 
-async function saveReaction(ownerId, act, peerId, emoji) {
-  if (!DB || !S.profile || !peerId) return;
+async function saveReaction(ownerId, act, effectivePeer, emoji) {
+  const errEl = $('#interErr');
+  if (errEl) errEl.textContent = '';
+  if (!DB || !S.profile || !effectivePeer) {
+    if (errEl) errEl.textContent = 'Chưa kết nối database hoặc chưa chọn đối tượng tương tác.';
+    return false;
+  }
   const me = S.profile.id;
-  const docId = getInteractionDocId(ownerId, act.id, peerId);
-  const participants = [...new Set([ownerId, peerId])];
+  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
+  const participants = [...new Set([ownerId, effectivePeer, me])];
+
+  // Cập nhật lạc quan ngay trên bộ nhớ cục bộ để giao diện phản hồi tức thì
+  const prevDoc = IDATA[docId] || {
+    ownerId,
+    actId: act.id,
+    actPublishedAt: act.publishedAt,
+    participants,
+    reactions: {},
+    comments: []
+  };
+  const nextReactions = { ...(prevDoc.reactions || {}) };
+  if (emoji) nextReactions[me] = emoji;
+  else delete nextReactions[me];
+
+  IDATA[docId] = {
+    ...prevDoc,
+    ownerId,
+    actId: act.id,
+    actPublishedAt: act.publishedAt,
+    participants,
+    reactions: nextReactions
+  };
+  refreshOpenInteractionUI();
+
   try {
-    await DB.doc('interactions/' + docId).set({
+    const payload = {
       ownerId,
       actId: act.id,
       actPublishedAt: act.publishedAt,
       participants,
-      reactions: { [me]: emoji }
-    }, { merge: true });
+      reactions: {
+        [me]: emoji ? emoji : firebase.firestore.FieldValue.delete()
+      }
+    };
+    await DB.doc('interactions/' + docId).set(payload, { merge: true });
+    return true;
   } catch (e) {
-    const errEl = $('#interErr');
-    if (errEl) errEl.textContent = 'Không thể lưu reaction lúc này.';
+    console.error('Lỗi lưu reaction:', e);
+    if (errEl) {
+      errEl.textContent = (e && e.code === 'permission-denied')
+        ? 'Firestore Rules đang chặn ghi reaction. Hãy kiểm tra quyền truy cập collection interactions.'
+        : 'Không thể lưu reaction lúc này.';
+    }
+    return false;
   }
 }
 
-async function addPrivateComment(ownerId, act, peerId, text) {
-  if (!DB || !S.profile || !peerId) return;
+async function addPrivateComment(ownerId, act, effectivePeer, text) {
+  const errEl = $('#interErr');
+  if (errEl) errEl.textContent = '';
+  if (!DB || !S.profile || !effectivePeer) {
+    if (errEl) errEl.textContent = 'Chưa kết nối database hoặc chưa chọn đối tượng tương tác.';
+    return false;
+  }
   const me = S.profile.id;
-  const docId = getInteractionDocId(ownerId, act.id, peerId);
-  const participants = [...new Set([ownerId, peerId])];
+  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
+  const participants = [...new Set([ownerId, effectivePeer, me])];
   const item = {
     id: Math.random().toString(36).slice(2),
     by: me,
     text,
     at: Date.now()
   };
+
+  const prevDoc = IDATA[docId] || {
+    ownerId,
+    actId: act.id,
+    actPublishedAt: act.publishedAt,
+    participants,
+    reactions: {},
+    comments: []
+  };
+  IDATA[docId] = {
+    ...prevDoc,
+    ownerId,
+    actId: act.id,
+    actPublishedAt: act.publishedAt,
+    participants,
+    comments: [...(prevDoc.comments || []), item]
+  };
+  refreshOpenInteractionUI();
+
   try {
     await DB.doc('interactions/' + docId).set({
       ownerId,
@@ -1161,9 +1295,15 @@ async function addPrivateComment(ownerId, act, peerId, text) {
       participants,
       comments: firebase.firestore.FieldValue.arrayUnion(item)
     }, { merge: true });
+    return true;
   } catch (e) {
-    const errEl = $('#interErr');
-    if (errEl) errEl.textContent = 'Không thể gửi bình luận lúc này.';
+    console.error('Lỗi gửi bình luận:', e);
+    if (errEl) {
+      errEl.textContent = (e && e.code === 'permission-denied')
+        ? 'Firestore Rules đang chặn gửi bình luận. Hãy kiểm tra quyền truy cập collection interactions.'
+        : 'Không thể gửi bình luận lúc này.';
+    }
+    return false;
   }
 }
 
