@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thời khóa biểu</title>
+<meta name="claude:search" content="Ứng dụng thời khóa biểu tuần kiểu Locket: tạo hồ sơ với ID chữ, kết bạn bằng ID, thêm hoạt động tự hết hạn sau 8 ngày, cột giờ động và xem thời khóa biểu của bạn bè. Giao diện tối giản, bo góc mềm, màu tím xanh.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f5fb;--card:#fff;--tx:#1e1b3a;--mu:#7a7894;--bd:#e4e3f0;--pr:#4F46E5;--pr2:#5B4CF5;--red:#ef4444;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12111c;--card:#1c1b2b;--tx:#eeeefa;--mu:#9a98b8;--bd:#2d2c42;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.screen{max-width:420px;margin:8vh auto;padding:0 16px}
+.card{background:var(--card);border-radius:28px;padding:28px;box-shadow:0 8px 30px rgba(79,70,229,.1)}
+h1{margin:0 0 6px;font-size:24px}p.sub{color:var(--mu);margin:0 0 20px;font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+input,select{width:100%;padding:12px 14px;border:1.5px solid var(--bd);border-radius:14px;background:var(--bg);outline:none}
+input:focus,select:focus{border-color:var(--pr)}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:600;cursor:pointer;background:var(--bd)}
+.btn.p{background:var(--pr2);color:#fff}.btn.full{width:100%;margin-top:18px}
+.btn.link{background:none;color:var(--mu);width:100%;margin-top:6px}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-top:6px}.ok{color:#16a34a;font-size:13px;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center}
+.idbox{background:var(--bg);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;position:sticky;top:0;background:var(--bg);z-index:5}
+.chips{display:flex;gap:8px;overflow-x:auto;flex:1;padding:2px}
+.chip{border:1.5px solid var(--bd);background:var(--card);border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap;font-size:13px}
+.chip.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.nav{display:flex;gap:8px;align-items:center;padding:0 16px 10px}.nav b{flex:1;text-align:center;font-size:15px}
+.wrap{overflow-x:auto;padding:0 16px 40px}
+.grid{display:grid;grid-template-columns:64px repeat(7,minmax(130px,1fr));min-width:1000px;background:var(--card);border-radius:24px;padding:12px;gap:0}
+.dh{text-align:center;padding:6px 4px 12px}.dh small{color:var(--mu);display:block;font-size:12px}.dh b{font-size:15px}
+.dh.today b{background:var(--pr);color:#fff;border-radius:999px;padding:2px 10px}.dh.today small{color:var(--pr);font-weight:700}
+.add{width:100%;margin-top:8px;border:1.5px dashed var(--bd);background:none;border-radius:12px;padding:4px;color:var(--mu);cursor:pointer;font-size:18px}
+.add:hover{border-color:var(--pr);color:var(--pr)}
+.hc{color:var(--mu);font-size:12px;text-align:right;padding:6px 8px 0 0;border-top:1px solid var(--bd)}
+.cell{border-top:1px solid var(--bd);border-left:1px solid var(--bd);padding:4px;position:relative;min-height:84px}
+.cell.today{background:rgba(91,76,245,.05)}
+.gap{grid-column:1/-1;text-align:center;color:var(--mu);font-size:12px;padding:6px;border-top:1px dashed var(--bd)}
+.act{background:rgba(91,76,245,.13);border-left:4px solid var(--pr2);border-radius:12px;padding:6px 8px;margin-bottom:4px;cursor:pointer;font-size:12px}
+.act b{display:block;font-size:13px}.act .t{color:var(--mu)}.act .left{color:var(--pr);font-weight:600;margin-top:2px}
+.now{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:2}
+.now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.empty{grid-column:2/-1;text-align:center;color:var(--mu);padding:40px 0}
+.modal{position:fixed;inset:0;background:rgba(10,10,30,.4);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.show{display:flex}.box{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.box h2{margin:0;font-size:19px}.x{background:none;border:0;font-size:24px;cursor:pointer;color:var(--mu)}
+.hd{display:flex;justify-content:space-between;align-items:center}
+.note{font-size:12px;color:var(--mu);margin-top:12px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;z-index:40;display:none}
+.fly{position:fixed;font-size:34px;pointer-events:none;z-index:50;animation:fly 1.6s ease-out forwards}
+@keyframes fly{to{transform:translateY(-260px);opacity:0}}
+.hide{display:none!important}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+// ===== DÁN CẤU HÌNH FIREBASE CỦA BẠN VÀO ĐÂY =====
+const FIREBASE_CONFIG={apiKey:"AIzaSyCV0Zxnaqx7uMCnWF6ioU4Oi9EitG8ZNKs",authDomain:"timetable-with-friends.firebaseapp.com",projectId:"timetable-with-friends",appId:"1:275743544148:web:5b6cfb6532e6f75e86aec1"};
+const DAY=864e5, TTL=8*DAY, K='tkb_friends_v1';
+const DN=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'];
+const DEF=['Học Tiếng Anh','Tập thể dục buổi sáng','Đọc sách','Làm việc chuyên sâu'];
+let S=load(), view='me', weekOff=0, editing=null;
+(function(){let ch=0;const f=l=>l.forEach(a=>{if(a.date==null){a.date=dayDate(a.day||0,0).getTime();ch++}});f(S.mine);S.friends=S.friends.filter(x=>!x.acts);if(ch)save()})();
+function load(){try{const s=JSON.parse(localStorage.getItem(K));if(s)return s}catch(e){}return{profile:null,friends:[],mine:[],common:[],step:'profile'}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}sync()}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3200)}
+function weekStart(off){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d}
+function dayDate(i,off){const d=weekStart(off||0);d.setDate(d.getDate()+i);return d}
+function dayOf(a,ws){return Math.round((a.date-ws.getTime())/DAY)}
+const m2s=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const t2m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+function purge(){let n=0,now=Date.now();const f=l=>l.filter(a=>{if(now-a.publishedAt>=TTL){n++;return false}return true});
+ S.mine=f(S.mine);if(n){save();toast(n+' hoạt động đã hết hạn sau 8 ngày và được xóa')}}
+function left(a){const r=a.publishedAt+TTL-Date.now();return r>=DAY?'Còn '+Math.ceil(r/DAY)+' ngày':'Còn '+Math.max(1,Math.ceil(r/36e5))+' giờ'}
+function seed(){ // dữ liệu mẫu cho bạn bè
+ const now=Date.now(),mk=(d,n,s,e,ago)=>({id:Math.random().toString(36).slice(2),day:d,date:dayDate(d,0).getTime(),name:n,start:s,end:e,publishedAt:now-ago*DAY,react:{}});
+ return[mk(0,'Học Tiếng Anh',480,570,1),mk(2,'Tập Gym',1080,1170,4),mk(4,'Đọc sách',1260,1320,7.5),mk(5,'Họp nhóm',840,930,2)]}
+function sampleMine(){const now=Date.now(),mk=(d,n,s,e,ago)=>({id:Math.random().toString(36).slice(2),day:d,date:dayDate(d,0).getTime(),name:n,start:s,end:e,publishedAt:now-ago*DAY});
+ return[mk(0,'Học Tiếng Anh',480,570,0.2),mk(1,'Làm việc chuyên sâu',840,930,6.2),mk(3,'Tập thể dục buổi sáng',360,420,7.8)]}
+function render(){purge();const a=$('#app');if(!S.profile)return a.innerHTML=profileScr(),bindProfile();
+ 
+ 
+ a.innerHTML=mainScr();bindMain()}
+// ---- Bước 1
+function profileScr(){return`<div class="screen"><div class="card"><h1>Đăng nhập</h1><p class="sub">Nhập tên và ID để vào thời khóa biểu của bạn. ID mới sẽ tự được tạo tài khoản.</p>
+<label>Tên hiển thị</label><input id="pn" maxlength="30" placeholder="Ví dụ: Minh Anh">
+<label>ID cá nhân</label><div class="row"><input id="pid" maxlength="20" placeholder="minh_anh"><button class="btn" id="gen" type="button">Gợi ý</button></div>
+<div class="err" id="pe"></div><button class="btn p full" id="pgo">Đăng nhập</button></div></div>`}
+function slug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,16)}
+function bindProfile(){$('#gen').onclick=()=>{const b=slug($('#pn').value)||'user';$('#pid').value=(b+'_'+Math.floor(100+Math.random()*900)).slice(0,20)};
+ $('#pgo').onclick=()=>{const n=$('#pn').value.trim(),id=$('#pid').value.trim().toLowerCase();
+  if(!n)return $('#pe').textContent='Vui lòng nhập tên hiển thị.';
+  if(!/^[a-z0-9_]{3,20}$/.test(id))return $('#pe').textContent='ID chỉ gồm chữ cái không dấu, số, dấu _ và dài 3–20 ký tự.';
+  claimId(n,id)}}
+// ---- Bước 2
+function friendScr(){return`<div class="screen"><div class="card"><h1>Kết bạn bằng ID</h1><p class="sub">Chia sẻ ID của bạn hoặc nhập ID bạn bè.</p>
+<label>ID của bạn</label><div class="idbox"><span>@${esc(S.profile.id)}</span><button class="btn" id="cp" type="button">Copy ID</button></div>
+<label>ID của bạn bè</label><div class="row"><input id="fid" placeholder="ban_be_123" maxlength="20"><button class="btn p" id="fadd" type="button">Thêm bạn</button></div>
+<div class="err" id="fe"></div><div class="ok" id="fo"></div>
+<button class="btn p full" id="fgo">Vào thời khóa biểu</button><button class="btn link" id="fsk">Bỏ qua, dùng trước</button></div></div>`}
+function addFriend(id){id=id.trim().toLowerCase();
+ if(!id)return'Vui lòng nhập ID bạn bè.';if(!/^[a-z0-9_]{3,20}$/.test(id))return'ID không hợp lệ (3–20 ký tự: chữ, số, _).';
+ if(id===S.profile.id)return'Đó là ID của bạn.';if(S.friends.some(f=>f.id===id))return'Bạn đã thêm người này rồi.';
+ S.friends.push({id,name:id.replace(/_/g,' '),acts:seed()});save();return null}
+function bindFriend(){$('#cp').onclick=()=>{try{navigator.clipboard.writeText(S.profile.id)}catch(e){}toast('Đã copy ID: '+S.profile.id)};
+ $('#fadd').onclick=()=>{const e=addFriend($('#fid').value);$('#fe').textContent=e||'';$('#fo').textContent=e?'':'Đã thêm bạn! Đã tạo dữ liệu mẫu để xem thử.';if(!e)$('#fid').value=''};
+ $('#fgo').onclick=$('#fsk').onclick=()=>{S.step='main';save();render()}}
+// ---- Bước 3
+function mainScr(){const ws=weekStart(weekOff),isMe=view==='me',fr=S.friends.find(f=>f.id===view),acts=(isMe?S.mine:((FD[view]&&FD[view].acts)||[])).map(a=>({...a,day:dayOf(a,ws)})).filter(a=>a.day>=0&&a.day<7&&Date.now()-a.publishedAt<TTL);
+ const today=new Date();today.setHours(0,0,0,0);const dates=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);return d});
+ const todayIdx=dates.findIndex(d=>d.getTime()===today.getTime());
+ // cột giờ động: các mốc bắt đầu/kết thúc khác nhau
+ const marks=[...new Set(acts.flatMap(a=>[a.start,a.end]))].sort((a,b)=>a-b);
+ const rows=[];acts.length&&marks.slice(0,-1).forEach((m,i)=>{const nx=marks[i+1];
+  if(acts.some(a=>a.start<nx&&a.end>m))rows.push({s:m,e:nx})});
+ let html=`<header><div class="chips"><button class="chip ${isMe?'on':''}" data-v="me">Của tôi · @${esc(S.profile.id)}</button>${S.friends.map(f=>`<button class="chip ${view===f.id?'on':''}" data-v="${f.id}">${esc((FD[f.id]&&FD[f.id].name)||f.name)}</button>`).join('')}</div><button class="chip" id="addf">＋</button><button class="chip" id="lo">Đăng xuất</button></header>
+<div class="nav"><button class="btn" id="pw">‹</button><b>${dates[0].toLocaleDateString('vi-VN')} – ${dates[6].toLocaleDateString('vi-VN')}</b><button class="btn" id="tw">Hôm nay</button><button class="btn" id="nw">›</button></div>
+<div class="wrap"><div class="grid"><div class="dh"><small>GIỜ</small></div>`;
+ dates.forEach((d,i)=>{html+=`<div class="dh ${i===todayIdx?'today':''}"><small>${DN[i]}</small><b>${d.getDate()}/${d.getMonth()+1}</b>${isMe?`<button class="add" data-add="${i}">+</button>`:''}</div>`});
+ if(!rows.length)html+=`<div class="empty">${isMe?'Chưa có hoạt động. Bấm + ở một ngày để tạo.':'Bạn này chưa có hoạt động nào.'}</div>`;
+ const nowM=new Date().getHours()*60+new Date().getMinutes();
+ rows.forEach((r,ri)=>{
+  if(ri&&r.s>rows[ri-1].e)html+=`<div class="gap">⋯ ${m2s(rows[ri-1].e)} – ${m2s(r.s)} ⋯</div>`;
+  html+=`<div class="hc">${m2s(r.s)}</div>`;
+  for(let d=0;d<7;d++){const isT=d===todayIdx;
+   const here=acts.filter(a=>a.day===d&&a.start>=r.s&&a.start<r.e||a.day===d&&ri===0&&a.start<r.s&&a.end>r.s);
+   html+=`<div class="cell ${isT?'today':''}">`;
+   if(isT&&nowM>=r.s&&nowM<r.e)html+=`<div class="now" style="top:${(nowM-r.s)/(r.e-r.s)*100}%"></div>`;
+   here.forEach(a=>html+=`<div class="act" data-id="${a.id}"><b>${esc(a.name)}</b><span class="t">${m2s(a.start)} – ${m2s(a.end)}</span><div class="left">${left(a)}</div></div>`);
+   html+=`</div>`}});
+ return html+`</div></div>`}
+function bindMain(){document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});$('#addf').onclick=()=>openAddFriend();$('#lo').onclick=()=>{if(!confirm('Đăng xuất khỏi tài khoản này?'))return;S={profile:null,friends:[],mine:[],common:[],step:'profile'};view='me';try{localStorage.removeItem(K)}catch(e){}render()};
+ $('#pw').onclick=()=>{weekOff--;render()};$('#nw').onclick=()=>{weekOff++;render()};$('#tw').onclick=()=>{weekOff=0;render()};
+ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>openForm(null,+b.dataset.add));
+ document.querySelectorAll('.act').forEach(el=>el.onclick=()=>{const id=el.dataset.id;
+  if(view==='me')openForm(S.mine.find(a=>a.id===id))})}
+function show(h){$('#box').innerHTML=h;$('#modal').classList.add('show')}
+function hide(){$('#modal').classList.remove('show')}
+$('#modal').onclick=e=>{if(e.target.id==='modal')hide()};
+function openAddFriend(){show(`<div class="hd"><h2>Thêm bạn</h2><button class="x" id="cl">×</button></div><label>ID bạn bè</label><input id="fid" maxlength="20" placeholder="ban_be_123"><div class="err" id="fe"></div><div class="acts"><button class="btn" id="cl2">Hủy</button><button class="btn p" id="ok">Thêm bạn</button></div>`);
+ $('#cl').onclick=$('#cl2').onclick=hide;$('#ok').onclick=async()=>{const e=await addFriendReal($('#fid').value);if(e)return $('#fe').textContent=e;hide();toast('Đã thêm bạn!');render()}}
+function getCommon(){return[...new Set([...DEF,...(S.common||[])])]}
+function openForm(a,day){editing=a;const d=a?dayOf(a,weekStart(weekOff)):day;
+ show(`<div class="hd"><h2>${a?'Cập nhật hoạt động':'Tạo hoạt động'}</h2><button class="x" id="cl">×</button></div>
+<p class="sub" style="margin:4px 0 0">Ngày: <b id="dl">${DN[d]}</b></p>
+<label>Đổi ngày</label><select id="dsel">${DN.map((n,i)=>`<option value="${i}" ${i===d?'selected':''}>${n}</option>`).join('')}</select>
+<label>Tên hoạt động *</label><input id="an" maxlength="40" placeholder="Ví dụ: Học Tiếng Anh, Tập Gym, Họp nhóm..." value="${a?esc(a.name):''}">
+<div class="row"><div style="flex:1"><label>Giờ bắt đầu *</label><input type="time" id="as" value="${a?m2s(a.start):'08:00'}"></div><div style="flex:1"><label>Giờ kết thúc *</label><input type="time" id="ae" value="${a?m2s(a.end):'09:00'}"></div></div>
+<label>Hoạt động thường dùng <span style="font-weight:400;color:var(--mu)">· Chọn nhanh tên</span></label>
+<div class="row" style="flex-wrap:wrap">${getCommon().map(n=>`<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+<div class="note">Hoạt động sau khi đăng sẽ tồn tại trong 8 ngày.</div><div class="err" id="ae2"></div>
+<div class="acts">${a?'<button class="btn" id="del" style="color:var(--red)">Xóa</button>':''}<button class="btn" id="cl2">Hủy</button><button class="btn p" id="ok">${a?'Đăng cập nhật':'Đăng'}</button></div>`);
+ $('#cl').onclick=$('#cl2').onclick=hide;
+ $('#dsel').onchange=e=>$('#dl').textContent=DN[e.target.value];
+ document.querySelectorAll('[data-n]').forEach(c=>c.onclick=()=>$('#an').value=c.dataset.n);
+ if(a)$('#del').onclick=()=>{S.mine=S.mine.filter(x=>x.id!==a.id);save();hide();render()};
+ $('#ok').onclick=()=>{const n=$('#an').value.trim(),s=$('#as').value,e=$('#ae').value;
+  if(!n)return $('#ae2').textContent='Vui lòng nhập tên hoạt động.';
+  if(!s||!e)return $('#ae2').textContent='Vui lòng chọn giờ bắt đầu và kết thúc.';
+  if(t2m(e)<=t2m(s))return $('#ae2').textContent='Giờ kết thúc phải sau giờ bắt đầu.';
+  const o={id:a?a.id:Math.random().toString(36).slice(2),day:+$('#dsel').value,date:dayDate(+$('#dsel').value,weekOff).getTime(),name:n,start:t2m(s),end:t2m(e),publishedAt:Date.now()};
+  S.mine=a?S.mine.map(x=>x.id===a.id?o:x):[...S.mine,o];
+  if(!getCommon().includes(n))S.common=[...(S.common||[]),n];
+  save();hide();toast('Đã đăng! Hoạt động tồn tại 8 ngày.');render()}}
+function openDetail(id){const fr=S.friends.find(f=>f.id===view),a=fr.acts.find(x=>x.id===id);
+ show(`<div class="hd"><h2>${esc(a.name)}</h2><button class="x" id="cl">×</button></div><p class="sub" style="margin:6px 0">${DN[(new Date(a.date).getDay()+6)%7]} ${new Date(a.date).toLocaleDateString('vi-VN')} · ${m2s(a.start)} – ${m2s(a.end)}<br>${esc(fr.name)} · ${left(a)}</p>
+<div class="row" style="justify-content:center;margin-top:14px">${['🔥','❤️','😴','📚'].map(e=>`<button class="btn" data-e="${e}" style="font-size:24px">${e}${a.react[e]?`<small> ${a.react[e]}</small>`:''}</button>`).join('')}</div>`);
+ $('#cl').onclick=hide;
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=ev=>{const e=b.dataset.e;a.react[e]=(a.react[e]||0)+1;save();
+  for(let i=0;i<6;i++){const f=document.createElement('div');f.className='fly';f.textContent=e;f.style.left=(ev.clientX-20+Math.random()*80-40)+'px';f.style.top=ev.clientY+'px';f.style.animationDelay=i*.08+'s';document.body.appendChild(f);setTimeout(()=>f.remove(),2200)}
+  b.innerHTML=e+'<small> '+a.react[e]+'</small>'})}
+setInterval(()=>{if(S.step==='main'&&!$('#modal').classList.contains('show'))render()},60000);
+var DB=null,UID=null,FD={},fsub={};
+function sync(){if(!DB||!UID||!S.profile)return;DB.doc('ids/'+S.profile.id).set({uid:UID,name:S.profile.name,friends:S.friends.map(f=>f.id),common:S.common||[],acts:S.mine.map(a=>({id:a.id,name:a.name,start:a.start,end:a.end,date:a.date,publishedAt:a.publishedAt}))}).catch(()=>{})}
+function subAll(){if(!DB)return;S.friends.forEach(f=>{if(fsub[f.id])return;fsub[f.id]=DB.doc('ids/'+f.id).onSnapshot(s=>{FD[f.id]=s.exists?s.data():null;if(S.profile&&!$('#modal').classList.contains('show'))render()},()=>{})})}
+async function claimId(n,id){const e=$('#pe');if(DB){try{const s=await DB.doc('ids/'+id).get();if(s.exists&&s.data().uid!==UID){e.textContent='ID này đã có người dùng, hãy chọn ID khác.';return}if(s.exists){const d=s.data();S.mine=(d.acts||[]).map(a=>({...a}));S.friends=(d.friends||[]).map(x=>({id:x,name:x}));S.common=d.common||[]}}catch(x){}}S.profile={name:n,id};save();render()}
+async function addFriendReal(id){id=id.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(id))return'ID không hợp lệ (3–20 ký tự: chữ, số, _).';if(id===S.profile.id)return'Đó là ID của bạn.';if(S.friends.some(f=>f.id===id))return'Bạn đã thêm người này rồi.';if(!DB)return'Chưa kết nối được Firebase. Hãy kiểm tra lại cấu hình.';try{const s=await DB.doc('ids/'+id).get();if(!s.exists)return'Không tìm thấy ID này.';S.friends.push({id,name:s.data().name});save();subAll();return null}catch(e){return'Không kết nối được, hãy thử lại sau.'}}
+(async()=>{try{firebase.initializeApp(FIREBASE_CONFIG);const c=await firebase.auth().signInAnonymously();UID=c.user.uid;DB=firebase.firestore()}catch(e){console.error(e)}if(DB&&UID){sync();subAll()}})();
+render();
+</script>
+</body>
+</html>
