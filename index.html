@@ -390,10 +390,10 @@ function authScr() {
     </div>
     <h1>${isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
     <p class="sub">${isLogin
-      ? 'Nhập ID và mật khẩu để truy cập thời khóa biểu.'
-      : 'Đăng ký ID và mật khẩu mới trên database.'}</p>
+      ? ' '
+      : 'Đăng ký ID và mật khẩu mới.'}</p>
     <label>ID tài khoản</label>
-    <input id="aid" maxlength="20" placeholder="Ví dụ: minh_anh" autocomplete="username">
+    <input id="aid" maxlength="20" placeholder="Không cách, không viết hoa" autocomplete="username">
     <label>Mật khẩu</label>
     <input id="apw" type="password" maxlength="50" placeholder="Tối thiểu 4 ký tự" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
     ${!isLogin ? `<label>Nhập lại mật khẩu</label><input id="apw2" type="password" maxlength="50" placeholder="Nhập lại mật khẩu" autocomplete="new-password">` : ''}
