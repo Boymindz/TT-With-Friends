@@ -1063,10 +1063,19 @@ function openForm(a, day) {
     <select id="dsel">${DN.map((n, i) => `<option value="${i}" ${i === d ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <label>Tên hoạt động *</label>
     <input id="an" maxlength="40" placeholder="Ví dụ: Học Tiếng Anh, Tập Gym, Họp nhóm..." value="${a ? esc(a.name) : ''}">
-    <div class="row">
-      <div style="flex:1"><label>Giờ bắt đầu *</label><input type="time" id="as" value="${a ? m2s(a.start) : '08:00'}"></div>
-      <div style="flex:1"><label>Giờ kết thúc *</label><input type="time" id="ae" value="${a ? m2s(a.end) : '09:00'}"></div>
-    </div>
+    ${(() => {
+      const hours = Array.from({ length: 24 }, (_, h) => h);
+      const curStartH = a ? Math.min(23, Math.max(0, Math.floor(a.start / 60))) : 8;
+      const curEndH = a ? Math.min(23, Math.max(0, Math.floor(a.end / 60))) : 9;
+      const opts = (selH) => hours.map(h => {
+        const hh = String(h).padStart(2, '0');
+        return `<option value="${hh}:00" ${h === selH ? 'selected' : ''}>${h}h (${hh}:00)</option>`;
+      }).join('');
+      return `<div class="row">
+        <div style="flex:1"><label>Giờ bắt đầu (0h – 23h) *</label><select id="as">${opts(curStartH)}</select></div>
+        <div style="flex:1"><label>Giờ kết thúc (0h – 23h) *</label><select id="ae">${opts(curEndH)}</select></div>
+      </div>`;
+    })()}
     <label>Hoạt động thường dùng <span style="font-weight:400;color:var(--mu)">· Chọn nhanh tên</span></label>
     <div class="row" style="flex-wrap:wrap">${getCommon().map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
     <div class="note">Hoạt động sau khi đăng sẽ tồn tại trong 8 ngày và lưu trên database.</div>
