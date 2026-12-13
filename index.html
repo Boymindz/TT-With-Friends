@@ -393,7 +393,7 @@ function authScr() {
       ? ' '
       : 'Đăng ký ID và mật khẩu mới.'}</p>
     <label>ID tài khoản</label>
-    <input id="aid" maxlength="20" placeholder="Không cách, không viết hoa" autocomplete="username">
+    <input id="aid" maxlength="20" placeholder="chỉ gồm chữ cái không dấu, số, dấu _ " autocomplete="username">
     <label>Mật khẩu</label>
     <input id="apw" type="password" maxlength="50" placeholder="Tối thiểu 4 ký tự" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
     ${!isLogin ? `<label>Nhập lại mật khẩu</label><input id="apw2" type="password" maxlength="50" placeholder="Nhập lại mật khẩu" autocomplete="new-password">` : ''}
@@ -451,7 +451,7 @@ function mainScr() {
 
   let html = `<header>
     <div class="chips">
-      <button type="button" class="chip ${isMe ? 'on' : ''}" data-v="me">Của tôi · @${esc(S.profile.id)}</button>
+      <button type="button" class="chip ${isMe ? 'on' : ''}" data-v="me">Id của tôi · @${esc(S.profile.id)}</button>
       ${S.friends.map(fid => `<button type="button" class="chip ${view === fid ? 'on' : ''}" data-v="${esc(fid)}">@${esc(fid)}</button>`).join('')}
     </div>
     <button type="button" class="chip" id="btnFriends">Bạn bè${reqCount ? `<span class="dot-badge">${reqCount}</span>` : ''}</button>
@@ -528,7 +528,7 @@ function openFriendsModal() {
 
     <div class="sec-title">Gửi lời mời kết bạn</div>
     <div class="row">
-      <input id="fid" maxlength="20" placeholder="Nhập ID bạn bè (vd: hoang_nam)">
+      <input id="fid" maxlength="20" placeholder="Nhập ID bạn bè">
       <button type="button" class="btn p" id="fsend">Gửi</button>
     </div>
     <div class="err" id="fe"></div>
