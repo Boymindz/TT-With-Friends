@@ -416,6 +416,162 @@ header {
   z-index: 40;
   display: none;
 }
+
+/* ---- Tối ưu giao diện điện thoại (Mobile Responsive) ---- */
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .screen {
+    margin: 24px auto;
+    padding: 0 12px;
+  }
+  .card {
+    border-radius: 22px;
+    padding: 20px 18px;
+  }
+  h1 { font-size: 20px; }
+
+  header {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .chips {
+    width: 100%;
+    order: -1;
+    gap: 6px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+  }
+  header > .chip:not(.chips .chip) {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .combo-bar {
+    margin: 0 12px 8px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .combo-bar select {
+    flex: 1 1 140px;
+    min-width: 0;
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+
+  .nav {
+    padding: 0 12px 8px;
+    gap: 6px;
+  }
+  .nav b {
+    font-size: 13.5px;
+  }
+  .nav .btn {
+    padding: 8px 11px;
+    font-size: 12.5px;
+    min-height: 36px;
+  }
+
+  .wrap {
+    padding: 0 10px 36px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .grid {
+    grid-template-columns: 48px repeat(7, minmax(112px, 1fr));
+    min-width: 832px;
+    border-radius: 18px;
+    padding: 8px;
+  }
+  .dh {
+    padding: 4px 2px 8px;
+  }
+  .dh small { font-size: 11px; }
+  .dh b { font-size: 13px; }
+  .add {
+    margin-top: 6px;
+    padding: 3px;
+    font-size: 16px;
+    min-height: 30px;
+  }
+  .hc {
+    font-size: 11px;
+    padding: 5px 5px 0 0;
+  }
+  .cell {
+    min-height: 76px;
+    padding: 3px;
+  }
+  .act {
+    padding: 6px 7px;
+    border-radius: 10px;
+    margin-bottom: 4px;
+  }
+  .act b { font-size: 12.5px; line-height: 1.25; }
+  .act .t { font-size: 11px; }
+  .act .left, .inter-badge { font-size: 10.5px; }
+
+  .modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .box {
+    max-width: 100%;
+    width: 100%;
+    max-height: 88vh;
+    border-radius: 24px 24px 0 0;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .box h2 { font-size: 17px; }
+  input, select {
+    padding: 10px 12px;
+    font-size: 15px; /* Tránh tự zoom trên iOS Safari */
+    border-radius: 12px;
+  }
+  .btn {
+    padding: 10px 13px;
+    min-height: 40px;
+  }
+  .btn.sm {
+    padding: 7px 10px;
+    min-height: 34px;
+  }
+  .react-row {
+    gap: 6px;
+  }
+  .react-btn {
+    padding: 7px 12px;
+    font-size: 17px;
+    min-height: 38px;
+  }
+  .cmt-list {
+    max-height: 175px;
+  }
+  .friend-item {
+    flex-wrap: wrap;
+    padding: 9px 10px;
+  }
+  .friend-item > .row {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
