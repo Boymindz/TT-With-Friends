@@ -733,8 +733,8 @@ function show(h) { $('#box').innerHTML = h; $('#modal').classList.add('show'); }
 function hide() { $('#modal').classList.remove('show'); activeDetail = null; }
 $('#modal').onclick = e => { if (e.target.id === 'modal') hide(); };
 
-// ---- Tương tác (Reaction & Comment): Chủ hoạt động có thể trực tiếp reaction & comment cho chính hoạt động của mình
-// và cũng có thể xem/tương tác theo từng người bạn hoặc chung trên hoạt động của mình.
+// ---- Tương tác (Reaction & Comment): Chỉ bạn bè mới có thể thả reaction & bình luận trên hoạt động của chủ hoạt động.
+// Chủ hoạt động KHÔNG thể tự reaction và bình luận trên hoạt động của chính mình.
 let activeDetail = null; // { ownerId, actId, peerId, isOwner }
 
 function getPairKey(idA, idB) {
@@ -742,10 +742,6 @@ function getPairKey(idA, idB) {
 }
 
 function getInteractionDocId(ownerId, actId, peerId) {
-  // Nếu chủ hoạt động tương tác với chính hoạt động của mình (peerId === ownerId hoặc không chọn bạn), dùng key riêng của chủ
-  if (!peerId || peerId === ownerId) {
-    return `${ownerId}__${actId}__self`;
-  }
   return `${ownerId}__${actId}__${getPairKey(ownerId, peerId)}`;
 }
 
@@ -781,31 +777,28 @@ function findCurrentAct(ownerId, actId) {
 
 function openInteractionModal(ownerId, act, isOwner) {
   const me = S.profile.id;
-  // Mặc định nếu là chủ hoạt động: cho phép chọn 'self' (hoạt động của mình) hoặc một người bạn cụ thể
-  let peerId = (activeDetail && activeDetail.actId === act.id)
-    ? activeDetail.peerId
-    : (isOwner ? 'self' : me);
 
-  if (peerId !== 'self' && peerId !== me && !S.friends.includes(peerId)) {
-    peerId = isOwner ? 'self' : me;
+  // Nếu là chủ hoạt động: chỉ cho chọn xem phản hồi của từng người bạn (không có chế độ tự tương tác với chính mình)
+  let peerId = '';
+  if (isOwner) {
+    peerId = (activeDetail && activeDetail.actId === act.id && S.friends.includes(activeDetail.peerId))
+      ? activeDetail.peerId
+      : (S.friends.includes(comboFriendId) ? comboFriendId : (S.friends[0] || ''));
+  } else {
+    peerId = me;
   }
 
   activeDetail = { ownerId, actId: act.id, peerId, isOwner };
   const dateObj = new Date(act.date);
   const dayName = DN[(dateObj.getDay() + 6) % 7];
 
-  const effectivePeer = (peerId === 'self') ? ownerId : peerId;
-  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
-  const inter = IDATA[docId] || null;
+  const docId = (!isOwner || peerId) ? getInteractionDocId(ownerId, act.id, peerId) : '';
+  const inter = docId ? (IDATA[docId] || null) : null;
   const reactionsMap = (inter && inter.reactions) || {};
   const myReaction = reactionsMap[me] || '';
   const comments = (inter && inter.comments) || [];
 
-  const scopeNote = isOwner
-    ? (peerId === 'self'
-        ? `Bạn đang thả reaction & bình luận trực tiếp trên <strong>hoạt động của chính mình (@${esc(me)})</strong>.`
-        : `Đang xem/tương tác riêng giữa <strong>@${esc(ownerId)}</strong> và <strong>@${esc(peerId)}</strong>.`)
-    : `Bạn đang thả reaction & bình luận trên hoạt động của <strong>@${esc(ownerId)}</strong> (chỉ hai bạn thấy).`;
+  const canInteract = !isOwner && ownerId !== me;
 
   show(`
     <div class="hd">
@@ -821,43 +814,49 @@ function openInteractionModal(ownerId, act, isOwner) {
       <div class="row" style="margin-bottom:10px">
         <button type="button" class="btn sm p" id="btnEditOwn">Sửa / Xóa hoạt động</button>
       </div>
-      <label>Kênh tương tác trên hoạt động của bạn</label>
-      <select id="peerSel">
-        <option value="self" ${peerId === 'self' ? 'selected' : ''}>Của tôi (@${esc(me)}) — Ghi chú / Reaction tự chọn</option>
-        ${(S.friends || []).map(fid => `<option value="${esc(fid)}" ${fid === peerId ? 'selected' : ''}>Riêng với @${esc(fid)}</option>`).join('')}
-      </select>
-    ` : ''}
+      <div class="note">Chủ hoạt động không thể tự thả reaction hoặc bình luận trên hoạt động của chính mình.</div>
+      ${S.friends.length ? `
+        <label>Xem phản hồi riêng từ bạn bè</label>
+        <select id="peerSel">
+          ${S.friends.map(fid => `<option value="${esc(fid)}" ${fid === peerId ? 'selected' : ''}>@${esc(fid)}</option>`).join('')}
+        </select>
+      ` : `<p class="sub" style="margin-top:8px">Chưa có bạn bè nào để xem phản hồi riêng.</p>`}
+    ` : `
+      <div class="note">Chỉ bạn và <strong>@${esc(ownerId)}</strong> mới xem được reaction và bình luận này. Tự động xóa sau 8 ngày theo hoạt động.</div>
+    `}
 
-    <div class="note">${scopeNote} Tự động xóa sau 8 ngày theo hoạt động.</div>
+    ${(peerId && (!isOwner || S.friends.length)) ? `
+      <div class="sec-title">Reaction ${isOwner ? `từ @${esc(peerId)}` : ''}</div>
+      <div class="react-row" id="reactRow">
+        ${REACTIONS.map(em => {
+          const count = Object.values(reactionsMap).filter(Boolean).filter(v => v === em).length;
+          return `<button type="button" class="react-btn ${myReaction === em ? 'picked' : ''}" data-em="${em}" ${!canInteract ? 'disabled style="cursor:default;opacity:0.85"' : ''}>
+            <span>${em}</span>${count ? `<small>${count}</small>` : ''}
+          </button>`;
+        }).join('')}
+      </div>
 
-    <div class="sec-title">Thả Reaction</div>
-    <div class="react-row" id="reactRow">
-      ${REACTIONS.map(em => {
-        const count = Object.values(reactionsMap).filter(Boolean).filter(v => v === em).length;
-        return `<button type="button" class="react-btn ${myReaction === em ? 'picked' : ''}" data-em="${em}">
-          <span>${em}</span>${count ? `<small>${count}</small>` : ''}
-        </button>`;
-      }).join('')}
-    </div>
-
-    <div class="sec-title" id="cmtTitle">Bình luận (${comments.length})</div>
-    <div class="cmt-list" id="cmtList">
-      ${comments.length ? comments.map(c => `
-        <div class="cmt-item">
-          <div class="cmt-head">
-            <strong>@${esc(c.by)}</strong>
-            <span>${new Date(c.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(c.at).toLocaleDateString('vi-VN')}</span>
+      <div class="sec-title" id="cmtTitle">Bình luận (${comments.length})</div>
+      <div class="cmt-list" id="cmtList">
+        ${comments.length ? comments.map(c => `
+          <div class="cmt-item">
+            <div class="cmt-head">
+              <strong>@${esc(c.by)}</strong>
+              <span>${new Date(c.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(c.at).toLocaleDateString('vi-VN')}</span>
+            </div>
+            <div>${esc(c.text)}</div>
           </div>
-          <div>${esc(c.text)}</div>
-        </div>
-      `).join('') : `<p class="sub" style="margin:4px 0">Chưa có bình luận nào.</p>`}
-    </div>
+        `).join('') : `<p class="sub" style="margin:4px 0">Chưa có bình luận nào.</p>`}
+      </div>
 
-    <div class="row">
-      <input id="cmtInput" maxlength="200" placeholder="Viết bình luận...">
-      <button type="button" class="btn p" id="cmtSend">Gửi</button>
-    </div>
-    <div class="err" id="interErr"></div>
+      ${canInteract ? `
+        <div class="row">
+          <input id="cmtInput" maxlength="200" placeholder="Viết bình luận riêng...">
+          <button type="button" class="btn p" id="cmtSend">Gửi</button>
+        </div>
+      ` : ''}
+      <div class="err" id="interErr"></div>
+    ` : ''}
   `);
 
   $('#cl').onclick = hide;
@@ -873,10 +872,13 @@ function openInteractionModal(ownerId, act, isOwner) {
     }
   }
 
-  bindInteractionActions(ownerId, act, effectivePeer, myReaction);
+  if (canInteract) {
+    bindInteractionActions(ownerId, act, peerId, myReaction);
+  }
 }
 
-function bindInteractionActions(ownerId, act, effectivePeer, currentMyReaction) {
+function bindInteractionActions(ownerId, act, peerId, currentMyReaction) {
+  if (!S.profile || ownerId === S.profile.id) return;
   let latestMyReaction = currentMyReaction;
 
   document.querySelectorAll('#reactRow [data-em]').forEach(btn => {
@@ -884,7 +886,7 @@ function bindInteractionActions(ownerId, act, effectivePeer, currentMyReaction) 
       const em = btn.dataset.em;
       const nextVal = latestMyReaction === em ? '' : em;
       if (nextVal) spawnFlyEmoji(nextVal, ev.clientX, ev.clientY);
-      const ok = await saveReaction(ownerId, act, effectivePeer, nextVal);
+      const ok = await saveReaction(ownerId, act, peerId, nextVal);
       if (ok) latestMyReaction = nextVal;
     };
   });
@@ -897,7 +899,7 @@ function bindInteractionActions(ownerId, act, effectivePeer, currentMyReaction) 
     const text = (cmtInput.value || '').trim();
     if (!text) return;
     cmtInput.value = '';
-    await addPrivateComment(ownerId, act, effectivePeer, text);
+    await addPrivateComment(ownerId, act, peerId, text);
   };
 
   if (cmtSend) cmtSend.onclick = submitComment;
@@ -915,21 +917,21 @@ function refreshOpenInteractionUI() {
   if (!activeDetail || !$('#modal').classList.contains('show') || !S.profile) return;
   const { ownerId, actId, peerId, isOwner } = activeDetail;
   const act = findCurrentAct(ownerId, actId);
-  if (!act) return;
+  if (!act || !peerId) return;
 
   const me = S.profile.id;
-  const effectivePeer = (peerId === 'self') ? ownerId : peerId;
-  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
+  const docId = getInteractionDocId(ownerId, act.id, peerId);
   const inter = IDATA[docId] || null;
   const reactionsMap = (inter && inter.reactions) || {};
   const myReaction = reactionsMap[me] || '';
   const comments = (inter && inter.comments) || [];
+  const canInteract = !isOwner && ownerId !== me;
 
   const reactRow = $('#reactRow');
   if (reactRow) {
     reactRow.innerHTML = REACTIONS.map(em => {
       const count = Object.values(reactionsMap).filter(Boolean).filter(v => v === em).length;
-      return `<button type="button" class="react-btn ${myReaction === em ? 'picked' : ''}" data-em="${em}">
+      return `<button type="button" class="react-btn ${myReaction === em ? 'picked' : ''}" data-em="${em}" ${!canInteract ? 'disabled style="cursor:default;opacity:0.85"' : ''}>
         <span>${em}</span>${count ? `<small>${count}</small>` : ''}
       </button>`;
     }).join('');
@@ -951,7 +953,9 @@ function refreshOpenInteractionUI() {
     `).join('') : `<p class="sub" style="margin:4px 0">Chưa có bình luận nào.</p>`;
   }
 
-  bindInteractionActions(ownerId, act, effectivePeer, myReaction);
+  if (canInteract) {
+    bindInteractionActions(ownerId, act, peerId, myReaction);
+  }
 }
 
 function spawnFlyEmoji(emoji, x, y) {
@@ -1195,18 +1199,17 @@ function subFriends() {
   });
 }
 
-async function saveReaction(ownerId, act, effectivePeer, emoji) {
+async function saveReaction(ownerId, act, peerId, emoji) {
   const errEl = $('#interErr');
   if (errEl) errEl.textContent = '';
-  if (!DB || !S.profile || !effectivePeer) {
-    if (errEl) errEl.textContent = 'Chưa kết nối database hoặc chưa chọn đối tượng tương tác.';
+  if (!DB || !S.profile || !peerId || ownerId === S.profile.id) {
+    if (errEl) errEl.textContent = 'Không thể thả reaction trên hoạt động của chính bạn.';
     return false;
   }
   const me = S.profile.id;
-  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
-  const participants = [...new Set([ownerId, effectivePeer, me])];
+  const docId = getInteractionDocId(ownerId, act.id, peerId);
+  const participants = [...new Set([ownerId, peerId, me])];
 
-  // Cập nhật lạc quan ngay trên bộ nhớ cục bộ để giao diện phản hồi tức thì
   const prevDoc = IDATA[docId] || {
     ownerId,
     actId: act.id,
@@ -1252,16 +1255,16 @@ async function saveReaction(ownerId, act, effectivePeer, emoji) {
   }
 }
 
-async function addPrivateComment(ownerId, act, effectivePeer, text) {
+async function addPrivateComment(ownerId, act, peerId, text) {
   const errEl = $('#interErr');
   if (errEl) errEl.textContent = '';
-  if (!DB || !S.profile || !effectivePeer) {
-    if (errEl) errEl.textContent = 'Chưa kết nối database hoặc chưa chọn đối tượng tương tác.';
+  if (!DB || !S.profile || !peerId || ownerId === S.profile.id) {
+    if (errEl) errEl.textContent = 'Không thể bình luận trên hoạt động của chính bạn.';
     return false;
   }
   const me = S.profile.id;
-  const docId = getInteractionDocId(ownerId, act.id, effectivePeer);
-  const participants = [...new Set([ownerId, effectivePeer, me])];
+  const docId = getInteractionDocId(ownerId, act.id, peerId);
+  const participants = [...new Set([ownerId, peerId, me])];
   const item = {
     id: Math.random().toString(36).slice(2),
     by: me,
