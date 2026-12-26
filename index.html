@@ -15,6 +15,8 @@
   --pr2: #5B4CF5;
   --fr: #d97706;
   --fr-bg: rgba(245, 158, 11, 0.14);
+  --act-bg: #e8e6fe;
+  --fr-act-bg: #fef2dc;
   --red: #ef4444;
   --green: #16a34a;
   color-scheme: light;
@@ -29,6 +31,8 @@
   --pr2: #7c7ff8;
   --fr: #fbbf24;
   --fr-bg: rgba(251, 191, 36, 0.16);
+  --act-bg: #29284a;
+  --fr-act-bg: #3b3224;
   --red: #f87171;
   --green: #4ade80;
   color-scheme: dark;
@@ -213,13 +217,20 @@ header {
   color: var(--mu);
   font-size: 12px;
   text-align: right;
-  padding: 6px 8px 0 0;
+  padding: 6px 8px 6px 0;
   border-top: 1px solid var(--bd);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hc .hc-end {
+  font-size: 11px;
+  opacity: 0.72;
 }
 .cell {
   border-top: 1px solid var(--bd);
   border-left: 1px solid var(--bd);
-  padding: 4px;
+  padding: 0;
   position: relative;
   min-height: 88px;
 }
@@ -234,22 +245,31 @@ header {
 }
 
 .act {
-  background: rgba(91, 76, 245, 0.14);
+  background: var(--act-bg);
   border-left: 4px solid var(--pr2);
   border-radius: 12px;
   padding: 6px 8px;
-  margin-bottom: 5px;
+  margin: 4px;
   cursor: pointer;
   font-size: 12px;
   transition: transform 0.1s;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-self: stretch;
+  justify-self: stretch;
 }
 .act:hover { transform: translateY(-1px); }
 .act.fr-act {
-  background: var(--fr-bg);
+  background: var(--fr-act-bg);
   border-left-color: var(--fr);
 }
 .owner-tag {
   display: inline-block;
+  align-self: flex-start;
   font-size: 11px;
   font-weight: 700;
   padding: 1px 7px;
@@ -268,8 +288,10 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
-  margin-top: 3px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 .act .left { color: var(--pr); font-weight: 600; font-size: 11px; }
 .act.fr-act .left { color: var(--fr); }
@@ -283,7 +305,7 @@ header {
   border: 1px solid var(--bd);
 }
 
-.now { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 2; }
+.now { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 4; pointer-events: none; }
 .now::before {
   content: "";
   position: absolute;
@@ -510,16 +532,17 @@ header {
   }
   .hc {
     font-size: 11px;
-    padding: 5px 5px 0 0;
+    padding: 5px 5px 5px 0;
   }
+  .hc .hc-end { font-size: 10px; }
   .cell {
     min-height: 76px;
-    padding: 3px;
+    padding: 0;
   }
   .act {
     padding: 6px 7px;
     border-radius: 10px;
-    margin-bottom: 4px;
+    margin: 3px;
   }
   .act b { font-size: 12.5px; line-height: 1.25; }
   .act .t { font-size: 11px; }
@@ -590,7 +613,7 @@ const FIREBASE_CONFIG = {
   appId: "1:275743544148:web:5b6cfb6532e6f75e86aec1"
 };
 
-const DAY = 864e5, TTL = 8 * DAY;
+const DAY = 864e5, TTL = 90 * DAY;
 const DN = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 const DEF = ['đi học'];
 const REACTIONS = ['🔥', '❤️', '😴', '📚'];
@@ -669,7 +692,7 @@ function purge() {
   if (n) {
     save();
     expiredIds.forEach(aid => cleanupInteractionsForActivity(S.profile.id, aid));
-    toast(n + ' hoạt động đã hết hạn sau 8 ngày và được xóa');
+    toast(n + ' hoạt động đã hết hạn sau 90 ngày và được xóa');
   }
 }
 
@@ -741,6 +764,45 @@ function bindAuth() {
   };
 }
 
+function layoutDayActs(dayActs) {
+  const sorted = [...dayActs].sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+  const result = [];
+  let cluster = [];
+  let clusterEnd = -1;
+
+  const flushCluster = () => {
+    if (!cluster.length) return;
+    const laneEnds = [];
+    const placed = cluster.map(act => {
+      let lane = laneEnds.findIndex(end => end <= act.start);
+      if (lane === -1) {
+        lane = laneEnds.length;
+        laneEnds.push(act.end);
+      } else {
+        laneEnds[lane] = act.end;
+      }
+      return { act, lane };
+    });
+    const totalLanes = laneEnds.length;
+    placed.forEach(p => result.push({ ...p, totalLanes }));
+    cluster = [];
+    clusterEnd = -1;
+  };
+
+  sorted.forEach(act => {
+    if (!cluster.length || act.start < clusterEnd) {
+      cluster.push(act);
+      clusterEnd = Math.max(clusterEnd, act.end);
+    } else {
+      flushCluster();
+      cluster = [act];
+      clusterEnd = act.end;
+    }
+  });
+  flushCluster();
+  return result;
+}
+
 function mainScr() {
   const ws = weekStart(weekOff);
   const isMe = view === 'me';
@@ -762,7 +824,7 @@ function mainScr() {
 
   const acts = rawActs
     .map(a => ({ ...a, day: dayOf(a, ws) }))
-    .filter(a => a.day >= 0 && a.day < 7 && Date.now() - a.publishedAt < TTL);
+    .filter(a => a.day >= 0 && a.day < 7 && a.end > a.start && Date.now() - a.publishedAt < TTL);
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const dates = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return d; });
@@ -805,43 +867,63 @@ function mainScr() {
     <button type="button" class="btn" id="tw">Hôm nay</button>
     <button type="button" class="btn" id="nw">›</button>
   </div>
-  <div class="wrap"><div class="grid"><div class="dh"><small>GIỜ</small></div>`;
+  <div class="wrap"><div class="grid"><div class="dh" style="grid-column:1;grid-row:1"><small>GIỜ</small></div>`;
 
   dates.forEach((d, i) => {
-    html += `<div class="dh ${i === todayIdx ? 'today' : ''}"><small>${DN[i]}</small><b>${d.getDate()}/${d.getMonth() + 1}</b>${(isMe || isCombo) ? `<button type="button" class="add" data-add="${i}">+</button>` : ''}</div>`;
+    html += `<div class="dh ${i === todayIdx ? 'today' : ''}" style="grid-column:${i + 2};grid-row:1"><small>${DN[i]}</small><b>${d.getDate()}/${d.getMonth() + 1}</b>${(isMe || isCombo) ? `<button type="button" class="add" data-add="${i}">+</button>` : ''}</div>`;
   });
 
   if (!rows.length) {
     let emptyMsg = 'Chưa có hoạt động. Bấm + ở một ngày để tạo.';
     if (!isMe && !isCombo) emptyMsg = 'Bạn này chưa có hoạt động nào.';
     if (isCombo && !S.friends.length) emptyMsg = 'Chưa có bạn bè để xem lịch kết hợp.';
-    html += `<div class="empty">${emptyMsg}</div>`;
+    html += `<div class="empty" style="grid-row:2">${emptyMsg}</div>`;
   }
 
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  let curGridRow = 2;
+  const rowLines = [];
+
   rows.forEach((r, ri) => {
-    if (ri && r.s > rows[ri - 1].e) html += `<div class="gap">⋯ ${m2s(rows[ri - 1].e)} – ${m2s(r.s)} ⋯</div>`;
-    html += `<div class="hc">${m2s(r.s)}</div>`;
+    if (ri && r.s > rows[ri - 1].e) {
+      html += `<div class="gap" style="grid-row:${curGridRow}">⋯ ${m2s(rows[ri - 1].e)} – ${m2s(r.s)} ⋯</div>`;
+      curGridRow++;
+    }
+    const rowLine = curGridRow++;
+    rowLines.push(rowLine);
+    const isBlockEnd = ri === rows.length - 1 || rows[ri + 1].s > r.e;
+    html += `<div class="hc" style="grid-column:1;grid-row:${rowLine}"><span>${m2s(r.s)}</span>${isBlockEnd ? `<span class="hc-end">${m2s(r.e)}</span>` : ''}</div>`;
     for (let d = 0; d < 7; d++) {
       const isT = d === todayIdx;
-      const here = acts.filter(a => (a.day === d && a.start >= r.s && a.start < r.e) || (a.day === d && ri === 0 && a.start < r.s && a.end > r.s));
-      html += `<div class="cell ${isT ? 'today' : ''}">`;
+      html += `<div class="cell ${isT ? 'today' : ''}" style="grid-column:${d + 2};grid-row:${rowLine}">`;
       if (isT && nowM >= r.s && nowM < r.e) html += `<div class="now" style="top:${(nowM - r.s) / (r.e - r.s) * 100}%"></div>`;
-      here.forEach(a => {
-        const badge = getInteractionSummary(a.ownerId, a.id, a.publishedAt);
-        html += `<div class="act ${a.isMine ? '' : 'fr-act'}" data-id="${esc(a.id)}" data-owner="${esc(a.ownerId)}">
-          ${isCombo ? `<span class="owner-tag">@${esc(a.ownerId)}</span>` : ''}
-          <b>${esc(a.name)}</b>
-          <span class="t">${m2s(a.start)} – ${m2s(a.end)}</span>
-          <div class="meta-row">
-            <span class="left">${left(a)}</span>
-            ${badge ? `<span class="inter-badge">${badge}</span>` : ''}
-          </div>
-        </div>`;
-      });
       html += `</div>`;
     }
   });
+
+  for (let d = 0; d < 7; d++) {
+    const placed = layoutDayActs(acts.filter(a => a.day === d));
+    placed.forEach(({ act: a, lane, totalLanes }) => {
+      const firstIdx = rows.findIndex(r => r.s === a.start);
+      const lastIdx = rows.findIndex(r => r.e === a.end);
+      if (firstIdx === -1 || lastIdx === -1) return;
+      const gridRowStart = rowLines[firstIdx];
+      const gridRowEnd = rowLines[lastIdx] + 1;
+      const laneStyle = totalLanes > 1
+        ? `justify-self:start;width:calc(${100 / totalLanes}% - 6px);margin-left:calc(${(lane * 100) / totalLanes}% + 3px);margin-right:0;`
+        : '';
+      const badge = getInteractionSummary(a.ownerId, a.id, a.publishedAt);
+      html += `<div class="act ${a.isMine ? '' : 'fr-act'}" style="grid-column:${d + 2};grid-row:${gridRowStart}/${gridRowEnd};${laneStyle}" data-id="${esc(a.id)}" data-owner="${esc(a.ownerId)}">
+        ${isCombo ? `<span class="owner-tag">@${esc(a.ownerId)}</span>` : ''}
+        <b>${esc(a.name)}</b>
+        <span class="t">${m2s(a.start)} – ${m2s(a.end)}</span>
+        <div class="meta-row">
+          <span class="left">${left(a)}</span>
+          ${badge ? `<span class="inter-badge">${badge}</span>` : ''}
+        </div>
+      </div>`;
+    });
+  }
 
   return html + `</div></div>`;
 }
@@ -978,7 +1060,7 @@ function openInteractionModal(ownerId, act, isOwner) {
         </select>
       ` : `<p class="sub" style="margin-top:8px">Chưa có bạn bè nào để xem phản hồi riêng.</p>`}
     ` : `
-      <div class="note">Chỉ bạn và <strong>@${esc(ownerId)}</strong> mới xem được reaction và bình luận này. Tự động xóa sau 8 ngày theo hoạt động.</div>
+      <div class="note">Chỉ bạn và <strong>@${esc(ownerId)}</strong> mới xem được reaction và bình luận này. Tự động xóa sau 90 ngày theo hoạt động.</div>
     `}
 
     ${(peerId && (!isOwner || S.friends.length)) ? `
@@ -1234,7 +1316,7 @@ function openForm(a, day) {
     })()}
     <label>Hoạt động thường dùng <span style="font-weight:400;color:var(--mu)">· Chọn nhanh tên</span></label>
     <div class="row" style="flex-wrap:wrap">${getCommon().map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-    <div class="note">Hoạt động sau khi đăng sẽ tồn tại trong 8 ngày và lưu trên database.</div>
+    <div class="note">Hoạt động sau khi đăng sẽ tồn tại trong 90 ngày và lưu trên database.</div>
     <div class="err" id="ae2"></div>
     <div class="acts">
       ${a ? '<button type="button" class="btn danger" id="del">Xóa</button>' : ''}
@@ -1272,7 +1354,7 @@ function openForm(a, day) {
     save();
     if (a) refreshInteractionTTL(S.profile.id, a.id, newPub);
     hide();
-    toast('Đã đăng lên database! Hoạt động tồn tại 8 ngày.');
+    toast('Đã đăng lên database! Hoạt động tồn tại 90 ngày.');
     render();
   };
 }
