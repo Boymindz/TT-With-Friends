@@ -119,13 +119,20 @@ header {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: 14px 16px;
+  padding: 12px 16px;
   position: sticky;
   top: 0;
   background: var(--bg);
   z-index: 5;
 }
-.chips { display: flex; gap: 8px; overflow-x: auto; flex: 1; padding: 2px; }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 320px;
+  min-width: 0;
+  padding: 2px;
+}
 .chip {
   border: 1.5px solid var(--bd);
   background: var(--card);
@@ -136,6 +143,18 @@ header {
   font-size: 13px;
   font-weight: 600;
   position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip.me-chip {
+  flex-shrink: 0;
+}
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 .chip.on { background: var(--pr); border-color: var(--pr); color: #fff; }
 .dot-badge {
@@ -462,12 +481,11 @@ header {
   }
   .chips {
     width: 100%;
+    flex: 1 1 100%;
     order: -1;
     gap: 6px;
-    padding-bottom: 4px;
-    scrollbar-width: none;
+    padding-bottom: 2px;
   }
-  .chips::-webkit-scrollbar { display: none; }
   .chip {
     padding: 7px 12px;
     font-size: 12.5px;
@@ -475,7 +493,11 @@ header {
     display: inline-flex;
     align-items: center;
   }
-  header > .chip:not(.chips .chip) {
+  .header-actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .header-actions .chip {
     flex: 1 1 auto;
     justify-content: center;
     padding: 7px 10px;
@@ -841,13 +863,15 @@ function mainScr() {
 
   let html = `<header>
     <div class="chips">
-      <button type="button" class="chip ${isMe ? 'on' : ''}" data-v="me">Id của tôi · @${esc(myId)}</button>
+      <button type="button" class="chip me-chip ${isMe ? 'on' : ''}" data-v="me" title="Id của tôi · @${esc(myId)}">ID: @${esc(myId)}</button>
       <button type="button" class="chip ${isCombo ? 'on' : ''}" data-v="combo">Lịch kết hợp</button>
       ${S.friends.map(fid => `<button type="button" class="chip ${view === fid ? 'on' : ''}" data-v="${esc(fid)}">@${esc(fid)}</button>`).join('')}
     </div>
-    <button type="button" class="chip" id="btnFriends">Bạn bè${reqCount ? `<span class="dot-badge">${reqCount}</span>` : ''}</button>
-    <button type="button" class="chip" id="themeBtn">${theme === 'dark' ? '☀️' : '🌙'}</button>
-    <button type="button" class="chip" id="lo">Đăng xuất</button>
+    <div class="header-actions">
+      <button type="button" class="chip" id="btnFriends">Bạn bè${reqCount ? `<span class="dot-badge">${reqCount}</span>` : ''}</button>
+      <button type="button" class="chip" id="themeBtn">${theme === 'dark' ? '☀️' : '🌙'}</button>
+      <button type="button" class="chip" id="lo">Đăng xuất</button>
+    </div>
   </header>`;
 
   if (isCombo) {
